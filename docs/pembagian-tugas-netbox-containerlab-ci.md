@@ -226,7 +226,7 @@ Fetcher hanya bisa bekerja kalau data di NetBox mengikuti aturan berikut.
 | User `twin-ci` | Akun milik pipeline. Semua tulisan pipeline dan `reset_netbox.py` memakai token user ini |
 | User `operator` | Akun untuk perubahan manual dan skenario eksperimen |
 
-Catatan: nama field persis pada objek BGP session netbox-bgp perlu dicek di `/api/docs/` setelah plugin terpasang (tugas E2). Hasilnya dicatat di sini.
+Hasil E2 (netbox-bgp 0.19.0 pada NetBox 4.6.10): endpoint REST `/api/plugins/bgp/session/` (pynetbox `plugins.bgp.session`), object type `netbox_bgp.bgpsession`. Field yang dipakai: `name`, `device` (FK device), `site`, `status` (`active`, `offline`, `planned`, `failed`), `local_address` dan `remote_address` (FK `ipam.ipaddress`, jadi IP kedua sisi wajib ada sebagai objek), `local_as` dan `remote_as` (FK `ipam.asn` dengan RIR `twinci-private`). Filter yang tersedia antara lain `device_id`, `local_address_id`, `remote_address_id`, `local_as_id`, `remote_as_id`. Rekaman respons ada di `fixtures/netbox_api/`.
 
 **Golden topology (usulan):**
 
@@ -839,7 +839,7 @@ fault_class: wrong_asn            # duplicate_ip | wrong_asn | no_default_route 
 expected_verdict: FAIL
 changes:                          # dijalankan berurutan memakai token operator
   - op: update                    # create | update | delete
-    endpoint: plugins.bgp.session # path pynetbox, dicek saat E2
+    endpoint: plugins.bgp.session # path pynetbox, terverifikasi E2
     lookup: {name: r1-r2}
     data:
       remote_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65099}}}
@@ -1345,7 +1345,7 @@ Pada Fase 1 dan 2, ketiga orang bekerja penuh secara paralel. Titik sinkronisasi
 | No | Keputusan | Kapan | Catatan |
 |---|---|---|---|
 | 1 | Deadline resmi dan bentuk pengumpulan | Secepatnya | Menentukan apakah jadwal bagian 9 perlu dipadatkan |
-| 2 | `ENFORCE_GLOBAL_UNIQUE` diubah ke `False` atau tidak | Fase 0 | Tanpa ini, skenario IP duplikat (CR10, CR18) ditolak NetBox sejak awal |
+| 2 | `ENFORCE_GLOBAL_UNIQUE` diubah ke `False` atau tidak | Fase 0 | **Diputuskan edo (E2): `False`**, diset statis lewat environment di `deploy/netbox/docker-compose.override.yml`, agar skenario IP duplikat (CR10, CR18) sampai ke twin sesuai prinsip C2 |
 | 3 | Pilihan WSL untuk ponso dan manu: distro wsl-containerlab atau Ubuntu 22.04 | Fase 0 | Untuk wsl-containerlab, pastikan file rilis diunduh dari sumber resmi srl-labs |
 | 4 | Mesin acuan eksperimen | Fase 0 | Perlu RAM cukup untuk NetBox dan twin sekaligus |
 | 5 | Golden topology, rencana IP, dan ASN | Fase 0 | Usulan ada di C1 |

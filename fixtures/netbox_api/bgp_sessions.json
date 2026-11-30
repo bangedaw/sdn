@@ -1,0 +1,618 @@
+[
+  {
+    "id": 1,
+    "url": "http://localhost:8000/api/plugins/bgp/bgpsession/1/",
+    "display": "r1:r1-r2",
+    "status": {
+      "value": "active",
+      "label": "Active"
+    },
+    "site": {
+      "id": 1,
+      "url": "http://localhost:8000/api/dcim/sites/1/",
+      "display": "bdg",
+      "name": "bdg",
+      "slug": "bdg",
+      "description": ""
+    },
+    "tenant": null,
+    "device": {
+      "id": 1,
+      "url": "http://localhost:8000/api/dcim/devices/1/",
+      "display": "r1",
+      "name": "r1",
+      "description": ""
+    },
+    "virtualmachine": null,
+    "local_address": {
+      "id": 1,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/1/",
+      "display": "10.0.12.0/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.12.0/31",
+      "description": ""
+    },
+    "remote_address": {
+      "id": 4,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/4/",
+      "display": "10.0.12.1/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.12.1/31",
+      "description": ""
+    },
+    "local_as": {
+      "id": 1,
+      "url": "http://localhost:8000/api/ipam/asns/1/",
+      "display": "AS65001",
+      "asn": 65001,
+      "description": ""
+    },
+    "remote_as": {
+      "id": 2,
+      "url": "http://localhost:8000/api/ipam/asns/2/",
+      "display": "AS65002",
+      "asn": 65002,
+      "description": ""
+    },
+    "remote_as_macro": null,
+    "peer_group": null,
+    "import_policies": [],
+    "export_policies": [],
+    "max_prefixes": null,
+    "prefix_list_in": null,
+    "prefix_list_out": null,
+    "extra_attributes": {},
+    "name": "r1-r2",
+    "description": "",
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:08.042232Z",
+    "last_updated": "2026-11-30T20:39:37.071194Z"
+  },
+  {
+    "id": 3,
+    "url": "http://localhost:8000/api/plugins/bgp/bgpsession/3/",
+    "display": "r2:r2-r1",
+    "status": {
+      "value": "active",
+      "label": "Active"
+    },
+    "site": {
+      "id": 2,
+      "url": "http://localhost:8000/api/dcim/sites/2/",
+      "display": "jkt",
+      "name": "jkt",
+      "slug": "jkt",
+      "description": ""
+    },
+    "tenant": null,
+    "device": {
+      "id": 2,
+      "url": "http://localhost:8000/api/dcim/devices/2/",
+      "display": "r2",
+      "name": "r2",
+      "description": ""
+    },
+    "virtualmachine": null,
+    "local_address": {
+      "id": 4,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/4/",
+      "display": "10.0.12.1/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.12.1/31",
+      "description": ""
+    },
+    "remote_address": {
+      "id": 1,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/1/",
+      "display": "10.0.12.0/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.12.0/31",
+      "description": ""
+    },
+    "local_as": {
+      "id": 2,
+      "url": "http://localhost:8000/api/ipam/asns/2/",
+      "display": "AS65002",
+      "asn": 65002,
+      "description": ""
+    },
+    "remote_as": {
+      "id": 1,
+      "url": "http://localhost:8000/api/ipam/asns/1/",
+      "display": "AS65001",
+      "asn": 65001,
+      "description": ""
+    },
+    "remote_as_macro": null,
+    "peer_group": null,
+    "import_policies": [],
+    "export_policies": [],
+    "max_prefixes": null,
+    "prefix_list_in": null,
+    "prefix_list_out": null,
+    "extra_attributes": {},
+    "name": "r2-r1",
+    "description": "",
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:08.404717Z",
+    "last_updated": "2026-11-30T20:39:08.404726Z"
+  },
+  {
+    "id": 4,
+    "url": "http://localhost:8000/api/plugins/bgp/bgpsession/4/",
+    "display": "r2:r2-r3",
+    "status": {
+      "value": "active",
+      "label": "Active"
+    },
+    "site": {
+      "id": 2,
+      "url": "http://localhost:8000/api/dcim/sites/2/",
+      "display": "jkt",
+      "name": "jkt",
+      "slug": "jkt",
+      "description": ""
+    },
+    "tenant": null,
+    "device": {
+      "id": 2,
+      "url": "http://localhost:8000/api/dcim/devices/2/",
+      "display": "r2",
+      "name": "r2",
+      "description": ""
+    },
+    "virtualmachine": null,
+    "local_address": {
+      "id": 5,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/5/",
+      "display": "10.0.23.0/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.23.0/31",
+      "description": ""
+    },
+    "remote_address": {
+      "id": 7,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/7/",
+      "display": "10.0.23.1/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.23.1/31",
+      "description": ""
+    },
+    "local_as": {
+      "id": 2,
+      "url": "http://localhost:8000/api/ipam/asns/2/",
+      "display": "AS65002",
+      "asn": 65002,
+      "description": ""
+    },
+    "remote_as": {
+      "id": 3,
+      "url": "http://localhost:8000/api/ipam/asns/3/",
+      "display": "AS65003",
+      "asn": 65003,
+      "description": ""
+    },
+    "remote_as_macro": null,
+    "peer_group": null,
+    "import_policies": [],
+    "export_policies": [],
+    "max_prefixes": null,
+    "prefix_list_in": null,
+    "prefix_list_out": null,
+    "extra_attributes": {},
+    "name": "r2-r3",
+    "description": "",
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:08.474916Z",
+    "last_updated": "2026-11-30T20:39:08.474927Z"
+  },
+  {
+    "id": 5,
+    "url": "http://localhost:8000/api/plugins/bgp/bgpsession/5/",
+    "display": "r3:r3-r2",
+    "status": {
+      "value": "active",
+      "label": "Active"
+    },
+    "site": {
+      "id": 3,
+      "url": "http://localhost:8000/api/dcim/sites/3/",
+      "display": "sby",
+      "name": "sby",
+      "slug": "sby",
+      "description": ""
+    },
+    "tenant": null,
+    "device": {
+      "id": 3,
+      "url": "http://localhost:8000/api/dcim/devices/3/",
+      "display": "r3",
+      "name": "r3",
+      "description": ""
+    },
+    "virtualmachine": null,
+    "local_address": {
+      "id": 7,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/7/",
+      "display": "10.0.23.1/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.23.1/31",
+      "description": ""
+    },
+    "remote_address": {
+      "id": 5,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/5/",
+      "display": "10.0.23.0/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.23.0/31",
+      "description": ""
+    },
+    "local_as": {
+      "id": 3,
+      "url": "http://localhost:8000/api/ipam/asns/3/",
+      "display": "AS65003",
+      "asn": 65003,
+      "description": ""
+    },
+    "remote_as": {
+      "id": 2,
+      "url": "http://localhost:8000/api/ipam/asns/2/",
+      "display": "AS65002",
+      "asn": 65002,
+      "description": ""
+    },
+    "remote_as_macro": null,
+    "peer_group": null,
+    "import_policies": [],
+    "export_policies": [],
+    "max_prefixes": null,
+    "prefix_list_in": null,
+    "prefix_list_out": null,
+    "extra_attributes": {},
+    "name": "r3-r2",
+    "description": "",
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:08.544826Z",
+    "last_updated": "2026-11-30T20:39:08.544835Z"
+  },
+  {
+    "id": 6,
+    "url": "http://localhost:8000/api/plugins/bgp/bgpsession/6/",
+    "display": "r3:r3-r4",
+    "status": {
+      "value": "active",
+      "label": "Active"
+    },
+    "site": {
+      "id": 3,
+      "url": "http://localhost:8000/api/dcim/sites/3/",
+      "display": "sby",
+      "name": "sby",
+      "slug": "sby",
+      "description": ""
+    },
+    "tenant": null,
+    "device": {
+      "id": 3,
+      "url": "http://localhost:8000/api/dcim/devices/3/",
+      "display": "r3",
+      "name": "r3",
+      "description": ""
+    },
+    "virtualmachine": null,
+    "local_address": {
+      "id": 8,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/8/",
+      "display": "10.0.34.0/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.34.0/31",
+      "description": ""
+    },
+    "remote_address": {
+      "id": 10,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/10/",
+      "display": "10.0.34.1/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.34.1/31",
+      "description": ""
+    },
+    "local_as": {
+      "id": 3,
+      "url": "http://localhost:8000/api/ipam/asns/3/",
+      "display": "AS65003",
+      "asn": 65003,
+      "description": ""
+    },
+    "remote_as": {
+      "id": 4,
+      "url": "http://localhost:8000/api/ipam/asns/4/",
+      "display": "AS65004",
+      "asn": 65004,
+      "description": ""
+    },
+    "remote_as_macro": null,
+    "peer_group": null,
+    "import_policies": [],
+    "export_policies": [],
+    "max_prefixes": null,
+    "prefix_list_in": null,
+    "prefix_list_out": null,
+    "extra_attributes": {},
+    "name": "r3-r4",
+    "description": "",
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:08.615817Z",
+    "last_updated": "2026-11-30T20:39:08.615825Z"
+  },
+  {
+    "id": 8,
+    "url": "http://localhost:8000/api/plugins/bgp/bgpsession/8/",
+    "display": "r4:r4-r3",
+    "status": {
+      "value": "active",
+      "label": "Active"
+    },
+    "site": {
+      "id": 1,
+      "url": "http://localhost:8000/api/dcim/sites/1/",
+      "display": "bdg",
+      "name": "bdg",
+      "slug": "bdg",
+      "description": ""
+    },
+    "tenant": null,
+    "device": {
+      "id": 4,
+      "url": "http://localhost:8000/api/dcim/devices/4/",
+      "display": "r4",
+      "name": "r4",
+      "description": ""
+    },
+    "virtualmachine": null,
+    "local_address": {
+      "id": 10,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/10/",
+      "display": "10.0.34.1/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.34.1/31",
+      "description": ""
+    },
+    "remote_address": {
+      "id": 8,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/8/",
+      "display": "10.0.34.0/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.34.0/31",
+      "description": ""
+    },
+    "local_as": {
+      "id": 4,
+      "url": "http://localhost:8000/api/ipam/asns/4/",
+      "display": "AS65004",
+      "asn": 65004,
+      "description": ""
+    },
+    "remote_as": {
+      "id": 3,
+      "url": "http://localhost:8000/api/ipam/asns/3/",
+      "display": "AS65003",
+      "asn": 65003,
+      "description": ""
+    },
+    "remote_as_macro": null,
+    "peer_group": null,
+    "import_policies": [],
+    "export_policies": [],
+    "max_prefixes": null,
+    "prefix_list_in": null,
+    "prefix_list_out": null,
+    "extra_attributes": {},
+    "name": "r4-r3",
+    "description": "",
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:08.750022Z",
+    "last_updated": "2026-11-30T20:39:08.750033Z"
+  },
+  {
+    "id": 11,
+    "url": "http://localhost:8000/api/plugins/bgp/bgpsession/11/",
+    "display": "r1:r1-r4",
+    "status": {
+      "value": "active",
+      "label": "Active"
+    },
+    "site": {
+      "id": 1,
+      "url": "http://localhost:8000/api/dcim/sites/1/",
+      "display": "bdg",
+      "name": "bdg",
+      "slug": "bdg",
+      "description": ""
+    },
+    "tenant": null,
+    "device": {
+      "id": 1,
+      "url": "http://localhost:8000/api/dcim/devices/1/",
+      "display": "r1",
+      "name": "r1",
+      "description": ""
+    },
+    "virtualmachine": null,
+    "local_address": {
+      "id": 2,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/2/",
+      "display": "10.0.14.0/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.14.0/31",
+      "description": ""
+    },
+    "remote_address": {
+      "id": 11,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/11/",
+      "display": "10.0.14.1/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.14.1/31",
+      "description": ""
+    },
+    "local_as": {
+      "id": 1,
+      "url": "http://localhost:8000/api/ipam/asns/1/",
+      "display": "AS65001",
+      "asn": 65001,
+      "description": ""
+    },
+    "remote_as": {
+      "id": 4,
+      "url": "http://localhost:8000/api/ipam/asns/4/",
+      "display": "AS65004",
+      "asn": 65004,
+      "description": ""
+    },
+    "remote_as_macro": null,
+    "peer_group": null,
+    "import_policies": [],
+    "export_policies": [],
+    "max_prefixes": null,
+    "prefix_list_in": null,
+    "prefix_list_out": null,
+    "extra_attributes": {},
+    "name": "r1-r4",
+    "description": "",
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:37.136635Z",
+    "last_updated": "2026-11-30T20:39:37.136644Z"
+  },
+  {
+    "id": 12,
+    "url": "http://localhost:8000/api/plugins/bgp/bgpsession/12/",
+    "display": "r4:r4-r1",
+    "status": {
+      "value": "active",
+      "label": "Active"
+    },
+    "site": {
+      "id": 1,
+      "url": "http://localhost:8000/api/dcim/sites/1/",
+      "display": "bdg",
+      "name": "bdg",
+      "slug": "bdg",
+      "description": ""
+    },
+    "tenant": null,
+    "device": {
+      "id": 4,
+      "url": "http://localhost:8000/api/dcim/devices/4/",
+      "display": "r4",
+      "name": "r4",
+      "description": ""
+    },
+    "virtualmachine": null,
+    "local_address": {
+      "id": 11,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/11/",
+      "display": "10.0.14.1/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.14.1/31",
+      "description": ""
+    },
+    "remote_address": {
+      "id": 2,
+      "url": "http://localhost:8000/api/ipam/ip-addresses/2/",
+      "display": "10.0.14.0/31",
+      "family": {
+        "value": 4,
+        "label": "IPv4"
+      },
+      "address": "10.0.14.0/31",
+      "description": ""
+    },
+    "local_as": {
+      "id": 4,
+      "url": "http://localhost:8000/api/ipam/asns/4/",
+      "display": "AS65004",
+      "asn": 65004,
+      "description": ""
+    },
+    "remote_as": {
+      "id": 1,
+      "url": "http://localhost:8000/api/ipam/asns/1/",
+      "display": "AS65001",
+      "asn": 65001,
+      "description": ""
+    },
+    "remote_as_macro": null,
+    "peer_group": null,
+    "import_policies": [],
+    "export_policies": [],
+    "max_prefixes": null,
+    "prefix_list_in": null,
+    "prefix_list_out": null,
+    "extra_attributes": {},
+    "name": "r4-r1",
+    "description": "",
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:37.664801Z",
+    "last_updated": "2026-11-30T20:39:37.664809Z"
+  }
+]

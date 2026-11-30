@@ -9,7 +9,9 @@ P3 menyediakan `ContainerlabManager` untuk deploy, inspect, destroy, dan cleanup
 eksplisit, beserta unit test dan test lifecycle Linux yang harus diaktifkan.
 Pembuktian P3 terhadap daemon/lab nyata masih menunggu lingkungan Linux.
 E5 menyediakan webhook ingress FastAPI dan `JobQueue` satu worker; lihat bagian
-[Webhook ingress (E5)](#webhook-ingress-e5).
+[Webhook ingress (E5)](#webhook-ingress-e5). E1/E2 menyediakan stack NetBox,
+bootstrap, seed/reset golden topology, dan rekaman API nyata; lihat
+[NetBox bootstrap dan golden state (E2)](#netbox-bootstrap-dan-golden-state-e2).
 Fetcher, renderer, orchestrator, probe, validator,
 reporter, sampler, baseline, dan eksperimen **belum diimplementasikan**.
 
@@ -113,9 +115,8 @@ runtime tetap diperlukan pada P1.
 
 - **Bersama:** review perubahan kontrak schema 1.1 dan lockfile; jalankan
   `uv sync --locked --group dev` pada checkout setiap anggota, lalu pemeriksaan CI.
-- **edo:** E1 verifikasi patch/image stack, kemudian E2 bootstrap/seed dan
-  rekam API nyata; E3/E4 bergantung E2. E5 sudah tersedia; E6 menghubungkan
-  Event Rule NetBox ke ingress dan merekam payload webhook nyata.
+- **edo:** E1, E2, dan E5 sudah tersedia. Berikutnya E3 fetcher dari
+  `fixtures/netbox_api/`, E4 reporter, lalu E6 Event Rule + rekaman payload webhook nyata.
 - **ponso:** jalankan panduan P1 untuk membuktikan golden lab manual, delapan peer
   Established dan cleanup; uji lifecycle P3 sesuai panduan tests/twin. P2 menunggu target P1;
   P4 bisa memakai fake dan wajib menguji cleanup setelah reporter/deploy gagal.
@@ -218,3 +219,45 @@ dipasang lewat `create_app(settings, runner=orchestrator.run)`.
 | Penyimpanan run | Di memori proses; hilang saat ingress berhenti |
 
 Payload di `fixtures/webhook_payloads/` masih sintetis dan diganti rekaman nyata pada E6.
+
+## NetBox bootstrap dan golden state (E2)
+
+Butuh stack E1 berjalan dan `.env` berisi `NETBOX_ADMIN_TOKEN` (token v2 admin dengan
+write enabled). Semua perintah dijalankan dari root repo dan aman diulang.
+
+```bash
+uv run python -m twinci.netbox.bootstrap
+uv run python scripts/seed_netbox.py
+uv run python scripts/reset_netbox.py
+uv run python scripts/record_netbox_api.py
+```
+
+| Perintah | Token | Isi |
+|---|---|---|
+| `twinci.netbox.bootstrap` | admin | Tag `twin`, role `router`, platform `frr`, device type `frr-router`, RIR privat `twinci-private`, custom field C1, user `twin-ci` dan `operator`, permission `twinci-write`/`twinci-read`, token v2 kedua user. Token baru ditulis ke `.env` hanya jika token yang ada tidak lolos `/api/authentication-check/` sebagai user yang benar |
+| `scripts/seed_netbox.py` | `twin-ci` | Membuat atau menyamakan objek golden dari `fixtures/golden_ir.json`, tanpa menghapus apa pun |
+| `scripts/reset_netbox.py` | `twin-ci` | Sama dengan seed, ditambah menghapus objek di cakupan twin yang tidak ada di golden (device bertag `twin`, interface, IP, kabel, sesi) |
+| `scripts/record_netbox_api.py` | `twin-ci` | Merekam respons API cakupan twin ke `fixtures/netbox_api/` |
+
+Semua tulisan memakai upsert yang hanya mengirim PATCH bila ada field berbeda,
+sehingga run ulang tidak membuat change log atau webhook baru. Urutan reset dibuat
+aman terhadap FK netbox-bgp: sesi yang tidak diinginkan dihapus dulu, IP dan
+interface ekstra baru dihapus setelah sesi golden diarahkan ulang.
+
+Verifikasi 1 Desember 2026 (NetBox 4.6.10):
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Bootstrap dua kali | Run pertama `created=16`; run berikutnya `unchanged=16` |
+| Seed dua kali | Run pertama `created=47`; run kedua `unchanged=47` |
+| Reset setelah mutasi oleh `operator` meniru CR07, CR08, CR10, CR11, CR12, CR16 plus IP ekstra di `r3:lo` | `created=3, updated=4, deleted=6`; reset dan seed berikutnya `unchanged=47` |
+| IP duplikat (CR10) | Diterima NetBox karena `ENFORCE_GLOBAL_UNIQUE=false` |
+| Rekaman API | 4 device, 12 interface, 12 IP, 4 kabel, 8 sesi; tidak ada token atau password |
+
+User `operator` dibuat dengan password acak kecuali `NETBOX_OPERATOR_PASSWORD` diisi
+sebelum bootstrap pertama. Untuk login UI sebagai operator, set password-nya:
+`docker compose exec netbox /opt/netbox/netbox/manage.py changepassword operator`
+dari `deploy/netbox/netbox-docker`.
+
+ASN yang dibuat skenario (misalnya 65099 pada CR07) berada di luar cakupan twin dan
+tidak dihapus reset; objek itu tidak memengaruhi fetch.
