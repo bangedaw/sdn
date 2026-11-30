@@ -4,8 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-SCHEMA_VERSION = "1.1"
-SchemaVersion = Literal["1.1"]
+SCHEMA_VERSION = "1.2"
+SchemaVersion = Literal["1.2"]
 NonNegative = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 Percentage = Annotated[float, Field(ge=0, le=100, allow_inf_nan=False)]
 ASN = Annotated[int, Field(ge=1, le=4294967295)]

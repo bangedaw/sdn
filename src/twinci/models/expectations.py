@@ -2,12 +2,12 @@
 
 from pydantic import Field
 
-from twinci.models.base import Model, SchemaVersion
+from twinci.models.base import SCHEMA_VERSION, Model, SchemaVersion
 from twinci.models.ir import Topology
 
 
 class ValidationExpectations(Model):
-    schema_version: SchemaVersion = "1.1"
+    schema_version: SchemaVersion = SCHEMA_VERSION
     profile_id: str = Field(min_length=1)
     require_default_route: bool  # Required explicitly; never inferred from candidate IR.
 

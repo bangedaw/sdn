@@ -12,6 +12,10 @@ Dokumen ini adalah usulan. **Status setup Fase 0: draf untuk review edo, ponso, 
 
 ---
 
+Schema implementasi saat ini **1.2** (pelengkap P5, bagian 12.12); kontrak tetap
+memerlukan review ketiga anggota sebelum merge. Catatan schema 1.1 pada riwayat
+Fase 0 menunjukkan versi sebelumnya, bukan dukungan pembacaan dua versi.
+
 ## Daftar Isi
 
 1. [Prinsip pembagian](#1-prinsip-pembagian)
@@ -259,7 +263,7 @@ from typing import Self
 
 from pydantic import AwareDatetime, Field, model_validator
 
-from twinci.models.base import ASN, InterfaceName, Model, NodeName, SchemaVersion
+from twinci.models.base import ASN, SCHEMA_VERSION, InterfaceName, Model, NodeName, SchemaVersion
 
 
 class Interface(Model):
@@ -329,7 +333,7 @@ class BgpSession(Model):
 
 
 class Topology(Model):
-    schema_version: SchemaVersion = "1.1"
+    schema_version: SchemaVersion = SCHEMA_VERSION
     scope_tag: str = "twin"
     fetched_at: AwareDatetime
     nodes: list[Node] = Field(min_length=1)
@@ -808,7 +812,7 @@ Semua file ditulis ke `runs/metrics/` dalam format CSV.
 | scenario_id | str | CR07 (kosong jika bukan eksperimen) |
 | repetition | int | 3 |
 | mode | str | `pipeline`, `baseline_ansible`, `baseline_manual` |
-| stage | str | salah satu nama stage di bagian 3 |
+| stage | str | stage pipeline bagian 3; khusus mode baseline_ansible: api_fetch, render, config_apply (12.12) |
 | started_at | ISO8601 | |
 | duration_s | float | 12.48 |
 
@@ -945,6 +949,10 @@ class ReportingError(TwinCIError):
 
 class ConfigurationError(TwinCIError):
     """A component is missing required runtime configuration."""
+
+
+class BaselineError(TwinCIError):
+    """P5 target/preflight/Ansible application failed; no routing verdict is implied."""
 ```
 
 **Pelengkap Fase 0:** error fetch/render/deploy/probe/validasi menghasilkan report ERROR yang lengkap. Error reporter, cleanup, atau writer dicatat terpisah dan tidak mengubah verdict yang sudah tersedia. Cleanup selalu dicoba melalui finally tersendiri sesuai algoritma bagian 6 dan aturan KEEP_LAB_ON_FAIL di bagian 12.
@@ -1385,7 +1393,7 @@ frr.conf dan baseline perlu dikonfirmasi terhadap spesifikasi oleh tim.
 | Kontrak | Dari dokumen awal | Pelengkap setup dan alasan |
 |---|---|---|
 | C1 | Ring 4 router, site/IP/ASN, delapan sesi | Nilai tetap. Nama field API plugin harus dibuktikan E2; fixture bukan rekaman NetBox. |
-| C2 | IR netral, urutan deterministik, fault logis boleh lewat | Schema 1.1; base.py satu sumber konstanta dan tipe; AwareDatetime; aturan urutan lengkap di C2. Duplikat IP/remote ASN salah tetap diterima. Data struktural ditolak sebagai ValidationError dan dibungkus DataContractError di boundary fetcher/loader. |
+| C2 | IR netral, urutan deterministik, fault logis boleh lewat | Schema 1.2 (P5, bagian 12.12); base.py satu sumber konstanta dan tipe; AwareDatetime; aturan urutan lengkap di C2. Duplikat IP/remote ASN salah tetap diterima. Data struktural ditolak sebagai ValidationError dan dibungkus DataContractError di boundary fetcher/loader. |
 | C3 | Protocol sinkron | Tambah ActiveStageSource, ResourceSampler, MetricsWriter, Check. `Validator.validate(..., expectations)` wajib; `ResultReporter.report(run) -> ReportingOutcome`; `LabManager.destroy(target: LabHandle | LabBundle)` untuk deploy parsial. |
 | C4 | Bundle sebelum deploy, handle dari inspect | Bundle adalah target cleanup yang sah bila handle belum tersedia. Destroy harus idempotent dan dibatasi lab_name/topology_file run yang sama; nama lab memakai run_id penuh, bukan hanya 8 karakter. |
 | C5 | Output probe terstruktur | RouteEntry.prefix menjadi IPv4Network karena merepresentasikan prefix route, bukan alamat interface. Batasi hitungan paket dan persentase; sent=0 memberi loss 100%. |
@@ -1412,7 +1420,7 @@ File pipeline/timing.py kelak berisi StageTimer saja.
   correlation_id wajib dan nonkosong; repetisi positif. Jika scenario_id diisi,
   repetition dan expected_verdict wajib. Mode mendukung pipeline,
   baseline_ansible, baseline_manual.
-- `PipelineJob(schema_version="1.1", run_id: str, created_at: AwareDatetime,
+- `PipelineJob(schema_version="1.2", run_id: str, created_at: AwareDatetime,
   trigger: list[NetBoxEvent], trigger_reason: str | None,
   context: RunContext, expectations: ValidationExpectations)`.
   Trigger memakai default_factory, boleh kosong untuk manual.
@@ -1460,7 +1468,7 @@ dan nilainya null, bukan dipaksa nol. Durasi stage memakai clock monotonic.
 
 ### 12.3 Ekspektasi independen yang minimum
 
-`models/expectations.py`: `ValidationExpectations(schema_version="1.1",
+`models/expectations.py`: `ValidationExpectations(schema_version="1.2",
 profile_id: str, require_default_route: bool)`; boolean ini wajib eksplisit.
 Profil merupakan snapshot intent sebelum perubahan, disalin ke job dan run.
 Jangan menurunkannya dari keberadaan default_originate pada kandidat. Tidak ada
@@ -1824,3 +1832,114 @@ Tidak ada klaim kontrak sudah disetujui atau pipeline end-to-end sudah lulus.
 - Containerlab release notes: https://containerlab.dev/rn/0.79/
 - wsl-containerlab: https://github.com/srl-labs/wsl-containerlab
 - FRRouting releases: https://frrouting.org/release/
+
+
+### 12.12 Implementasi P5: baseline Ansible pada target persisten (draf review)
+
+**Ketentuan dari dokumen awal:** P5 milik ponso, bergantung P2/P3/M4. Baseline
+mengambil NetBox melalui E3, merender konfigurasi P2, lalu mendorongnya melalui
+Ansible community.docker ke lab produksi simulasi yang tetap menyala. Tidak ada
+validasi routing atau write-back. DoD tetap satu skenario nyata dengan timing
+stage_timings.csv bermode baseline_ansible; unit test tidak menggantikan DoD itu.
+
+**Pelengkap yang diimplementasikan, belum disetujui/dibekukan tim:**
+
+- Lokasi kode: src/twinci/baselines/{ansible,runner}.py dan
+  experiments/baselines/ansible/{apply.yml,ansible.cfg,requirements.yml,control.py}.
+  Tidak menambah implementasi sampler/writer M4, probe atau validator manu.
+- Model baru BaselineTarget(schema_version=SCHEMA_VERSION, handle: LabHandle,
+  initial_topology: Topology, initial_bundle: LabBundle), dengan identitas lab,
+  path topologi, nama node/container dan direktori konfigurasi yang konsisten.
+  check_candidate(candidate: Topology) menolak perubahan fisik nodes/links,
+  menerima konfigurasi loopback/ASN/IP/default originate pada target yang sama.
+  Ini pembatasan baseline P5, bukan pembatasan IR atau ekspektasi C12. Pipeline
+  tetap mendukung skenario valid menambah node; dukungan baseline struktural
+  belum diklaim. Ekspektasi tidak dipatok ulang ke golden.
+- prepare_target(topo, renderer, lab, applier, out_dir, lab_name) -> BaselineTarget
+  membuat output privat P2, menandai twinci.baseline=ansible, menghapus hanya bind
+  frr.conf sehingga file tersebut berada di writable container layer, deploy dan
+  bootstrap Ansible. daemons/vtysh.conf tetap read-only. Tidak menulis konfigurasi
+  manual P1. Identitas dan konfigurasi awal disimpan pada target.json.
+  Exception bootstrap termasuk deploy parsial sebelum handle selalu mencoba
+  destroy(handle atau bundle); kegagalan cleanup ditambahkan sebagai exception
+  note. Setelah sukses, ownership target berpindah ke pengendali eksperimen.
+- AnsibleConfigApplier(playbook: Path, *, binary="ansible-playbook",
+  timeout_s=300, runner=None).apply(bundle: LabBundle, target: BaselineTarget,
+  work_dir: Path) -> None. Workdir eksklusif berisi inventory, vars, stdout/stderr.
+  Subprocess tanpa shell, timeout finite dan inventory lokal eksplisit; inherited
+  ANSIBLE_* serta token NetBox/webhook disaring. Playbook memeriksa semua identitas
+  container, official labels, marker baseline, state running, mount dan tool
+  sebelum menyalin candidate ke /etc/frr/frr.conf. Reload memakai frr-reload.py
+  --reload --stdout /etc/frr/frr.conf untuk menghapus perintah lama juga.
+  frr.conf hasil renderer biasa read-only sehingga sengaja tidak dipakai sebagai
+  mount target baseline. Reload bukan restart/deploy, tidak mempunyai rollback
+  otomatis, dan rc=0 tidak menyatakan routing benar. BaselineError memisahkan
+  kegagalan operasional ini dari verdict validasi.
+- AnsibleBaselineRunner(*, source: TopologySource, renderer: LabRenderer,
+  target: BaselineTarget, applier: AnsibleConfigApplier, sampler: ResourceSampler,
+  metrics: MetricsWriter, settings: Settings, clock=monotonic, now=utc_now).
+  run(job: PipelineJob) -> PipelineRun. Metadata job disalin; hanya mode
+  baseline_ansible diterima. Satu instance menserialkan run. PipelineOrchestrator
+  P4 tetap menolak mode baseline. Bootstrap/reset/teardown dijalankan terpisah
+  di luar pengukuran. Stage aktif berasal dari StageTimer yang sama dengan P4;
+  StageTiming tetap hanya di models/metrics.py. Helpers artefak atomik P4/P5
+  disatukan pada pipeline/artifacts.py tanpa mengubah Protocol.
+- C8: Stage.CONFIG_APPLY="config_apply" ditambahkan khusus baseline. Stage baseline
+  adalah api_fetch, render, config_apply; delapan stage pipeline tidak berubah.
+  Sampler.start(run_id,timer) sebelum fetch; stop sesudah apply/gagal. Timings
+  stage gagal tetap dicatat. Writer write_samples, write_timings, write_result
+  dicoba terpisah; batch sampel asing ditolak. Tidak ada queue_wait baseline
+  karena controller pengukuran memanggil runner langsung, bukan queue E5.
+- C6/C8: PipelineRun.status running -> done tetap status lifecycle. run.error
+  menandai kegagalan fetch/render/apply; report selalu null, actual_verdict pada
+  CSV harus kosong/null bahkan jika apply gagal. expected_verdict tetap metadata
+  skenario. time_to_validation_s=null; durasi apply berasal dari config_apply,
+  bukan durasi validasi palsu. ReportingOutcome not_attempted dan cleanup_status
+  not_needed karena tidak ada teardown per run. Error sampler/writer/persistensi
+  ada pada metrics_error. Writer M4 harus menangani baseline tanpa report; jangan
+  mengakses run.report.status tanpa guard. Run JSON/return/log acuan final setelah
+  seluruh upaya writer/persistensi, seperti P4.
+- KEEP_LAB_ON_FAIL khusus pipeline P4; baseline selalu mempertahankan target di
+  setiap run sukses/gagal. Controller harus menghentikan repetisi setelah apply
+  gagal, menyimpan log dan mereset target secara eksplisit sebelum melanjutkan.
+  Reset lab tidak mereset NetBox. M5 mengoordinasikan reset E2, reset lab, mutasi
+  operator dan satu run dengan correlation_id/scenario/repetition yang tepat.
+  Jangan gunakan target baseline bersamaan atau ukur pipeline dan baseline pada
+  host yang sama secara paralel. Tidak ada lock lintas proses atau database baru.
+- Penambahan enum stage adalah perubahan kontrak bersama: SCHEMA_VERSION dan
+  SchemaVersion naik 1.1 -> 1.2 (satu konstanta/tipenya di models/base.py).
+  Topology, PipelineJob, ValidationExpectations dan fixture sumber memakai 1.2;
+  PipelineRun mewarisi envelope job. Versi 1.1 tidak diterima loader 1.2. Simpan
+  artefak eksperimen lama dengan versi kodenya; regenerasi IR/ekspektasi masukan,
+  jangan sekadar melabel ulang hasil lama. Review edo, ponso, manu wajib sebelum
+  merge; kenaikan versi ini belum dianggap persetujuan tim.
+
+**Verifikasi dan dependensi yang tersisa:** requirements.yml mengunci
+community.docker 4.8.2; metadata upstream requires_ansible >=2.15 cocok dengan
+ansible-core 2.18 pada grup baseline di lockfile. Koleksi tidak dipasang pada
+unit CI Windows dan tidak masuk uv.lock (bukan paket Python). FRR 10.7.1 source
+menunjukkan reload membandingkan running/candidate dan menghapus perintah lama;
+path kandidat tepat /etc/frr/frr.conf menghindari write-back implisit ke file
+startup lain. Ini bukti API/sumber, belum bukti image berisi tool dan dapat
+menjalankannya. Image/tag/digest tetap perlu pembuktian P1.
+
+Test unit memakai fake berlabel sintetis. Test Linux opt-in
+ tests/twin/test_ansible_baseline_live.py memeriksa penggantian loopback, penghapusan
+ default originate, container tetap sama/hidup, reset dan cleanup; tidak memakai
+ validator atau mengklaim BGP benar. Linux/Ansible/FRR dan CSV M4 belum terbukti;
+ DoD P5 belum terpenuhi. Panduan operasional di
+ experiments/baselines/ansible/README.md. control.py apply-unmeasured hanya alat
+ pemeriksaan penerapan, tidak menghasilkan dataset eksperimen.
+
+**Keputusan untuk review tim:** stage config_apply/schema 1.2 dan null verdict
+baseline; versi koleksi; lingkungan pembuktian; perlakuan skenario tambah/hapus
+node/link dan kesetaraan target fisik antar metode; batas waktu reset/measurement
+serta jumlah repetisi baseline. Rekomendasi awal: gunakan konfigurasi pada target
+fisik tetap sampai protokol perubahan fisik disepakati, laporkan skenario yang
+belum didukung secara eksplisit, jangan melakukan redeploy tersembunyi.
+
+Rujukan resmi:
+- https://github.com/ansible-collections/community.docker/blob/4.8.2/meta/runtime.yml
+- https://docs.ansible.com/ansible/latest/collections/community/docker/docker_container_copy_into_module.html
+- https://docs.ansible.com/ansible/latest/collections/community/docker/docker_container_exec_module.html
+- https://github.com/FRRouting/frr/blob/frr-10.7.1/tools/frr-reload.py

@@ -1,0 +1,92 @@
+---
+- name: Apply candidate FRR configuration to an existing persistent baseline lab
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  any_errors_fatal: true
+  module_defaults:
+    group/community.docker.docker:
+      docker_host: unix:///var/run/docker.sock
+      timeout: 60
+  tasks:
+    - name: Require explicit targets and real execution
+      ansible.builtin.assert:
+        that:
+          - not ansible_check_mode
+          - baseline_lab_name is match('^twin-[a-z0-9-]+$')
+          - baseline_nodes | length > 0
+          - baseline_topology_file is string
+
+    - name: Read every target before modifying any node
+      community.docker.docker_container_info:
+        name: "{{ item.container }}"
+      loop: "{{ baseline_nodes }}"
+      loop_control:
+        label: "{{ item.node }}"
+      register: target_info
+
+    - name: Require matching baseline identity and writable configuration layer
+      ansible.builtin.assert:
+        that:
+          - item.exists
+          - item.container.State.Running
+          - item.container.Config.Labels['containerlab'] == baseline_lab_name
+          - item.container.Config.Labels['clab-node-name'] == item.item.node
+          - item.container.Config.Labels['clab-topo-file'] == baseline_topology_file
+          - item.container.Config.Labels['twinci.baseline'] == 'ansible'
+          - "'/etc/frr/frr.conf' not in (item.container.Mounts | map(attribute='Destination') | list)"
+          - "'/etc/frr' not in (item.container.Mounts | map(attribute='Destination') | list)"
+      loop: "{{ target_info.results }}"
+      loop_control:
+        label: "{{ item.item.node }}"
+
+    - name: Check reload tool availability on all nodes before copying
+      community.docker.docker_container_exec:
+        container: "{{ item.container }}"
+        user: "0"
+        argv: [/usr/lib/frr/frr-reload.py, --help]
+      loop: "{{ baseline_nodes }}"
+      loop_control:
+        label: "{{ item.node }}"
+      register: reload_tool
+      failed_when: reload_tool.rc != 0
+      changed_when: false
+
+    - name: Wait for daemon startup without checking routing correctness
+      community.docker.docker_container_exec:
+        container: "{{ item.container }}"
+        user: "0"
+        argv: [vtysh, -c, show running-config]
+      loop: "{{ baseline_nodes }}"
+      loop_control:
+        label: "{{ item.node }}"
+      register: daemon_ready
+      until: daemon_ready.rc == 0
+      retries: 30
+      delay: 1
+      changed_when: false
+
+    - name: Copy candidate to writable startup file
+      community.docker.docker_container_copy_into:
+        container: "{{ item.container }}"
+        path: "{{ item.config_path }}"
+        container_path: /etc/frr/frr.conf
+        owner_id: 0
+        group_id: 0
+        mode: "0644"
+        mode_parse: modern
+      loop: "{{ baseline_nodes }}"
+      loop_control:
+        label: "{{ item.node }}"
+
+    - name: Synchronize running configuration including removed commands
+      community.docker.docker_container_exec:
+        container: "{{ item.container }}"
+        user: "0"
+        argv: [/usr/lib/frr/frr-reload.py, --reload, --stdout, /etc/frr/frr.conf]
+      loop: "{{ baseline_nodes }}"
+      loop_control:
+        label: "{{ item.node }}"
+      register: reload_result
+      failed_when: reload_result.rc != 0
+      changed_when: true
