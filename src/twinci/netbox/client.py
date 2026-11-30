@@ -3,6 +3,7 @@ from typing import Any
 import pynetbox
 import requests
 
+from twinci.config import Settings
 from twinci.errors import ConfigurationError, NetBoxUnavailableError
 
 
@@ -43,3 +44,33 @@ def fetch_all(api: pynetbox.api, path: str, params: dict[str, Any] | None = None
         page = _get(api, page["next"])
         results.extend(page["results"])
     return results
+
+
+class NetBoxClient:
+    def __init__(self, api: pynetbox.api) -> None:
+        self.api = api
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> "NetBoxClient":
+        settings.require_netbox()
+        return cls(connect(str(settings.netbox_url), settings.netbox_token.get_secret_value()))
+
+    def devices(self, tag: str) -> list[dict]:
+        return fetch_all(self.api, "dcim/devices/", {"tag": tag, "status": "active"})
+
+    def interfaces(self, device_ids: list[int]) -> list[dict]:
+        return self._scoped("dcim/interfaces/", device_ids)
+
+    def ip_addresses(self, device_ids: list[int]) -> list[dict]:
+        return self._scoped("ipam/ip-addresses/", device_ids)
+
+    def cables(self, device_ids: list[int]) -> list[dict]:
+        return self._scoped("dcim/cables/", device_ids)
+
+    def bgp_sessions(self, device_ids: list[int]) -> list[dict]:
+        return self._scoped("plugins/bgp/session/", device_ids)
+
+    def _scoped(self, path: str, device_ids: list[int]) -> list[dict]:
+        if not device_ids:
+            return []
+        return fetch_all(self.api, path, {"device_id": sorted(device_ids)})
