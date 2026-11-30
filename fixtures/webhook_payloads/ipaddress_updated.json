@@ -1,0 +1,23 @@
+{
+  "event": "updated",
+  "timestamp": "2026-12-01T03:15:00.120000+00:00",
+  "object_type": "ipam.ipaddress",
+  "username": "operator",
+  "request_id": "6a1f0c52-4c1e-4f7e-9f64-0b7c1d3e2a10",
+  "data": {
+    "id": 17,
+    "url": "/api/ipam/ip-addresses/17/",
+    "display": "10.0.12.1/31",
+    "address": "10.0.12.1/31"
+  },
+  "request": {
+    "id": "6a1f0c52-4c1e-4f7e-9f64-0b7c1d3e2a10",
+    "method": "PATCH",
+    "path": "/api/ipam/ip-addresses/17/",
+    "user": "operator"
+  },
+  "snapshots": {
+    "prechange": {"address": "10.0.12.1/31"},
+    "postchange": {"address": "10.0.12.3/31"}
+  }
+}

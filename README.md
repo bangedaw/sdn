@@ -8,7 +8,9 @@ preflight Linux dan pengumpulan bukti. **P1 belum dinyatakan lulus di lab nyata*
 P3 menyediakan `ContainerlabManager` untuk deploy, inspect, destroy, dan cleanup
 eksplisit, beserta unit test dan test lifecycle Linux yang harus diaktifkan.
 Pembuktian P3 terhadap daemon/lab nyata masih menunggu lingkungan Linux.
-Fetcher, webhook/queue, renderer, orchestrator, probe, validator,
+E5 menyediakan webhook ingress FastAPI dan `JobQueue` satu worker; lihat bagian
+[Webhook ingress (E5)](#webhook-ingress-e5).
+Fetcher, renderer, orchestrator, probe, validator,
 reporter, sampler, baseline, dan eksperimen **belum diimplementasikan**.
 
 Acuan tunggal: [pembagian tugas dan desain C1–C12](docs/pembagian-tugas-netbox-containerlab-ci.md).
@@ -110,8 +112,8 @@ runtime tetap diperlukan pada P1.
 - **Bersama:** review perubahan kontrak schema 1.1 dan lockfile; jalankan
   `uv sync --locked --group dev` pada checkout setiap anggota, lalu pemeriksaan CI.
 - **edo:** E1 verifikasi patch/image stack, kemudian E2 bootstrap/seed dan
-  rekam API nyata; E3/E4 bergantung E2. E5 dapat mulai dari Protocol dan fixture
-  setelah review, dengan queue satu worker dan metadata job yang utuh.
+  rekam API nyata; E3/E4 bergantung E2. E5 sudah tersedia; E6 menghubungkan
+  Event Rule NetBox ke ingress dan merekam payload webhook nyata.
 - **ponso:** jalankan panduan P1 untuk membuktikan golden lab manual, delapan peer
   Established dan cleanup; uji lifecycle P3 sesuai panduan tests/twin. P2 menunggu target P1;
   P4 bisa memakai fake dan wajib menguji cleanup setelah reporter/deploy gagal.
@@ -187,3 +189,30 @@ meminta Containerlab membersihkan direktorinya sendiri dan memeriksa ulang
 sisa container/direktori; source topologi/config dan bukti run dipertahankan.
 Ketiadaan veth/network sisa tetap perlu pembuktian Linux sesuai P1/P3.
 Petunjuk uji nyata: [tests/twin](tests/twin/README.md).
+
+## Webhook ingress (E5)
+
+Implementasi: `src/twinci/api/` (`webhook.py`, `queue.py`, `app.py`), sesuai C7
+dan bagian 12.2 desain. Menjalankan ingress di host (butuh `WEBHOOK_SECRET` di `.env`):
+
+```bash
+uv run uvicorn twinci.api.app:create_default_app --factory --host 0.0.0.0 --port 8001
+```
+
+Host `0.0.0.0` diperlukan agar `netbox-worker` dapat menjangkau ingress lewat
+`host.docker.internal`. Tanpa runner, job hanya antre; orchestrator P4 kelak
+dipasang lewat `create_app(settings, runner=orchestrator.run)`.
+
+| Perilaku | Keputusan |
+|---|---|
+| Signature | HMAC-SHA512 hex atas body mentah pada `X-Hook-Signature`; salah atau hilang memberi 401 |
+| Normalisasi | `request.user` dan `request.id` diutamakan; `username` dan `request_id` di level atas deprecated di NetBox 4.6 dan dihapus di 4.7 |
+| Anti-loop | Event dari `CI_USERNAME` dibalas `ignored_user` |
+| Cakupan | `dcim.device`, `dcim.interface`, `dcim.cable`, `ipam.ipaddress`, `netbox_bgp.bgpsession` (nama tipe plugin diverifikasi E2) |
+| Debounce | Event bergabung ke job pending terbaru hanya jika datang kurang dari `DEBOUNCE_S` sejak event terakhir job itu, job belum mulai, bukan job manual, tanpa context skenario, dan ekspektasi sama. Setiap event yang bergabung memundurkan waktu rilis job |
+| Worker | Satu thread; job disalin sebagai snapshot saat mulai. Exception di luar orchestrator dicatat sebagai run `ERROR` |
+| Ekspektasi | `VALIDATION_EXPECTATIONS_FILE` dibaca setiap submit; file rusak memberi 503 |
+| `run_id` | `YYYYMMDDtHHMMSSz-<8 hex>` huruf kecil agar `twin-<run_id>` lolos pola `LabBundle.lab_name` |
+| Penyimpanan run | Di memori proses; hilang saat ingress berhenti |
+
+Payload di `fixtures/webhook_payloads/` masih sintetis dan diganti rekaman nyata pada E6.

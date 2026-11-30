@@ -1,0 +1,23 @@
+{
+  "event": "updated",
+  "timestamp": "2026-12-01T03:15:01.480000+00:00",
+  "object_type": "netbox_bgp.bgpsession",
+  "username": "operator",
+  "request_id": "6a1f0c52-4c1e-4f7e-9f64-0b7c1d3e2a10",
+  "data": {
+    "id": 3,
+    "url": "/api/plugins/bgp/session/3/",
+    "display": "r1-r2",
+    "name": "r1-r2"
+  },
+  "request": {
+    "id": "6a1f0c52-4c1e-4f7e-9f64-0b7c1d3e2a10",
+    "method": "PATCH",
+    "path": "/api/plugins/bgp/session/3/",
+    "user": "operator"
+  },
+  "snapshots": {
+    "prechange": null,
+    "postchange": null
+  }
+}

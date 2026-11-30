@@ -1,0 +1,24 @@
+{
+  "event": "created",
+  "timestamp": "2026-12-01T03:17:00.000000+00:00",
+  "object_type": "dcim.site",
+  "username": "operator",
+  "request_id": "2b7e4c90-1d3a-4c6b-a8f1-7e9d0c5b4a33",
+  "data": {
+    "id": 9,
+    "url": "/api/dcim/sites/9/",
+    "display": "mks",
+    "name": "mks",
+    "slug": "mks"
+  },
+  "request": {
+    "id": "2b7e4c90-1d3a-4c6b-a8f1-7e9d0c5b4a33",
+    "method": "POST",
+    "path": "/api/dcim/sites/",
+    "user": "operator"
+  },
+  "snapshots": {
+    "prechange": null,
+    "postchange": null
+  }
+}
