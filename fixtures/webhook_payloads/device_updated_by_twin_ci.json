@@ -1,0 +1,23 @@
+{
+  "event": "updated",
+  "timestamp": "2026-12-01T03:16:10.000000+00:00",
+  "object_type": "dcim.device",
+  "username": "twin-ci",
+  "request_id": "0f9d2e71-8b55-4a0e-8d2c-5d4b8e6f1c22",
+  "data": {
+    "id": 1,
+    "url": "/api/dcim/devices/1/",
+    "display": "r1",
+    "name": "r1"
+  },
+  "request": {
+    "id": "0f9d2e71-8b55-4a0e-8d2c-5d4b8e6f1c22",
+    "method": "PATCH",
+    "path": "/api/dcim/devices/1/",
+    "user": "twin-ci"
+  },
+  "snapshots": {
+    "prechange": null,
+    "postchange": null
+  }
+}
