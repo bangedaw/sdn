@@ -290,7 +290,7 @@ def cli(*, prune: bool, argv: list[str] | None = None) -> int:
     except (TwinCIError, pynetbox.RequestError) as exc:
         print(f"{action} failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
-    for action, label in log.entries if args.verbose else log.changed():
-        print(f"{action:9} {label}")
+    for change, label in log.entries if args.verbose else log.changed():
+        print(f"{change:9} {label}")
     print(f"{action} done as {user}: {log.summary()}")
     return 0
