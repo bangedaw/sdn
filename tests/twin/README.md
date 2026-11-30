@@ -31,3 +31,20 @@ untuk memastikan tidak ada veth/network sisa. Simpan versi Docker/Containerlab,
 digest image, hasil pytest dan bukti cleanup yang nyata pada PR. Test belum
 dibuktikan terhadap Containerlab 0.79.0; jika format inspect berbeda, perbarui
 adapter dan unit test berdasarkan output nyata tanpa mengarang rekaman fixture.
+
+## Startup hasil renderer P2 (ponso)
+
+Setelah P1 terbukti dan akses daemon siap, jalankan:
+
+```bash
+# FRR_IMAGE harus sudah diexport dengan tag/digest terverifikasi.
+TWINCI_RUN_RENDERED_LAB=1 uv run --no-sync pytest tests/twin/test_renderer.py -v
+```
+
+Test merender golden IR ke direktori sementara/nama run unik, deploy melalui
+manager P3, memeriksa hostname/ASN/network loopback pada running-config FRR,
+dan mencoba cleanup dalam finally termasuk jika handle belum tersedia.
+Tanpa flag eksplisit atau di Windows, test skipped. Ini bukan bukti semua sesi
+Established, semua route diterima, atau seluruh ping lulus; pemeriksaan tersebut
+tetap mengikuti P1 dan implementasi validator manu. Belum ada hasil runtime
+yang diklaim pada sesi pengembangan Windows ini.

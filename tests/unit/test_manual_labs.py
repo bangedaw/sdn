@@ -84,6 +84,8 @@ def test_manual_router_configuration_matches_candidate(topology, fixture):
         sessions = [s for s in topology.sessions_of(name) if s.remote_node in names]
         neighbors = re.findall(r"^ neighbor (\S+) remote-as (\d+)$", text, re.M)
         assert sorted(neighbors) == sorted((str(s.remote_ip), str(s.remote_asn)) for s in sessions)
+        sources = re.findall(r"^ neighbor (\S+) update-source (\S+)$", text, re.M)
+        assert sorted(sources) == sorted((str(s.remote_ip), str(s.local_ip)) for s in sessions)
         active = re.findall(r"^  neighbor (\S+) activate$", text, re.M)
         assert sorted(active) == sorted(str(s.remote_ip) for s in sessions)
         defaults = re.findall(r"^  neighbor (\S+) default-originate$", text, re.M)

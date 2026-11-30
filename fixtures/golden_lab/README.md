@@ -32,6 +32,13 @@ Tes Python tidak membuktikan sintaks diterima FRR atau kedelapan sesi Establishe
 Keputusan ini rekomendasi implementasi sementara; belum persetujuan tim.
 Tidak ada perubahan model atau signature kontrak.
 
+Pelengkap P2: konfigurasi manual golden dan smoke sekarang mengikat local IP
+setiap sesi secara eksplisit dengan `neighbor ... update-source ...`. Ini
+memastikan field local_ip dalam IR tidak diabaikan atau diperbaiki diam-diam
+oleh pemilihan alamat otomatis FRR. IP/ASN/topologi tidak berubah. Pelengkap ini
+masih perlu review dan pembuktian runtime bersama kandidat konfigurasi lainnya;
+referensi manual tidak dibuat ulang otomatis dari template renderer.
+
 ## 1. Siapkan Linux/WSL
 
 Di PowerShell pengguna, periksa distro sebelum membuat yang baru:

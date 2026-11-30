@@ -1,0 +1,32 @@
+frr defaults traditional
+hostname {{ node.name }}
+log stdout informational
+no ipv6 forwarding
+!
+interface lo
+ ip address {{ node.loopback }}
+!
+{% for interface in node.interfaces if interface.name != "lo" %}
+interface {{ interface.name }}
+{% if interface.ipv4 is not none %}
+ ip address {{ interface.ipv4 }}
+{% endif %}
+!
+{% endfor %}
+router bgp {{ node.asn }}
+ bgp router-id {{ node.router_id }}
+ no bgp ebgp-requires-policy
+{% for session in sessions %}
+ neighbor {{ session.remote_ip }} remote-as {{ session.remote_asn }}
+ neighbor {{ session.remote_ip }} update-source {{ session.local_ip }}
+{% endfor %}
+ address-family ipv4 unicast
+  network {{ node.loopback }}
+{% for session in sessions %}
+  neighbor {{ session.remote_ip }} activate
+{% if node.default_originate %}
+  neighbor {{ session.remote_ip }} default-originate
+{% endif %}
+{% endfor %}
+ exit-address-family
+!

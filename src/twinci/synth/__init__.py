@@ -1,1 +1,1 @@
-"""ponso: renderer, naming and FRR templates (P2). Implementation pending."""
+"""ponso: Jinja2 rendering and interface naming (P2); no service startup on import."""
