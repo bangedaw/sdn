@@ -1,0 +1,10 @@
+ARG NETBOX_IMAGE=docker.io/netboxcommunity/netbox:v4.6-5.0.2
+FROM ${NETBOX_IMAGE}
+
+COPY ./plugin_requirements.txt /opt/netbox/plugin_requirements.txt
+RUN /usr/local/bin/uv pip install -r /opt/netbox/plugin_requirements.txt
+
+COPY ./configuration/configuration.py /etc/netbox/config/configuration.py
+COPY ./configuration/plugins.py /etc/netbox/config/plugins.py
+RUN DEBUG="true" SECRET_KEY="dummyKeyWithMinimumLength-------------------------" \
+    /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py collectstatic --no-input
