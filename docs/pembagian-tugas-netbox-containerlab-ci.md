@@ -25,6 +25,7 @@ Dokumen ini adalah usulan. **Status setup Fase 0: draf untuk review edo, ponso, 
 9. [Jadwal paralel per fase](#9-jadwal-paralel-per-fase)
 10. [Aturan kerja tim](#10-aturan-kerja-tim)
 11. [Hal yang masih perlu diputuskan](#11-hal-yang-masih-perlu-diputuskan)
+12. [Pelengkap Fase 0 dan keputusan implementasi awal](#12-pelengkap-fase-0--draf-untuk-review)
 
 ---
 
@@ -1565,6 +1566,50 @@ review lockfile dan pemeriksaan CI pada lingkungan berjaringan.
 Fondasi kode/fixture dapat dipakai paralel sebagai draf; lockfile sudah tersedia
 dan pemeriksaan lokal lulus, sedangkan instalasi bersih lintas mesin serta
 kesiapan infrastruktur belum dibuktikan.
+
+### 12.8 Keputusan implementasi awal T0.4 + P1
+
+Persiapan lingkungan dan golden lab dikerjakan sebagai satu perubahan bertema
+fitur dengan nama branch yang dituju `feat/golden-lab`. Nama ini tidak mengubah
+pemilik modul atau ID tugas. Kontrak bersama tetap draf untuk review tiga anggota.
+
+**Rekomendasi sementara implementasi:** Ubuntu 24.04 LTS pada WSL2 untuk distro
+baru, Docker Engine native di distro, Containerlab 0.79.0 sebagai target awal,
+dan kandidat FRR 10.7.1 yang harus lolos pemeriksaan registry/arsitektur/pull.
+Ubuntu 24.04 melengkapi opsi Ubuntu 22.04 pada tabel awal; tidak perlu mengganti
+distro lain yang sudah terbukti bekerja. Sesudah pull, pakai RepoDigest aktual
+sebagai FRR_IMAGE untuk pembuktian yang dapat diulang. Tidak mengarang digest
+atau menganggap tag tersedia hanya dari keberadaan rilis sumber FRR.
+
+Fixture manual P1 berada di `fixtures/golden_lab/`, smoke dua router T0.4 di
+`fixtures/smoke_lab/`. Kedua topologi memakai kind linux, FRR_IMAGE dari shell,
+bind konfigurasi read-only, IPv4 forwarding aktif, serta rp_filter all/default
+nonaktif di namespace router untuk mendukung jalur ring asimetris. IP tetap
+diterapkan zebra dari frr.conf. File daemon mengikuti mekanisme startup image
+upstream; mgmtd/zebra/staticd termasuk daemon inti pada sumber FRR 10.7.1,
+dan bgpd diaktifkan eksplisit. Tidak menjalankan write memory pada bind read-only.
+
+Preflight hanya membaca lingkungan. Collector P1 hanya menyimpan output CLI
+dan ping dari container yang ditemukan lewat label fixture/node; tidak
+mengimplementasikan RouterProbe, Validator, ConvergenceWaiter atau LabManager.
+Collector tidak memberi verdict PASS, dan exit nol tidak membuktikan delapan
+peer Established. Raw evidence berada di runs/, bukan rekaman API/FRR fiktif.
+
+**Status verifikasi implementasi ini:** unit test memeriksa konsistensi wiring,
+interface/IP, ASN, neighbor, network loopback, default originate, bind, serta
+daemon terhadap golden IR. Akses WSL ditolak dengan
+`Wsl/EnumerateDistros/Service/E_ACCESSDENIED`; koneksi daemon Docker juga ditolak.
+Karena itu instalasi lingkungan, smoke, deploy, konvergensi, ping, cleanup dan
+pengulangan **belum dibuktikan**. P1 belum selesai menurut Definition of Done;
+file ini belum boleh diperlakukan sebagai target P2 yang terbukti benar.
+
+Panduan operasional dan checklist bukti ada di
+[golden lab README](../fixtures/golden_lab/README.md). Setelah lab nyata lulus,
+catat versi/digest dan hasil sebenarnya pada PR; manu tetap pemilik perekaman
+fixture parser FRR M1. Rujukan keputusan: [Docker Ubuntu](https://docs.docker.com/engine/install/ubuntu/),
+[Containerlab 0.79](https://containerlab.dev/rn/0.79/),
+[startup FRR 10.7.1](https://github.com/FRRouting/frr/blob/frr-10.7.1/docker/alpine/docker-start),
+[daemon FRR 10.7.1](https://github.com/FRRouting/frr/blob/frr-10.7.1/tools/etc/frr/daemons).
 
 ## Referensi
 

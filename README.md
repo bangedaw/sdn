@@ -1,8 +1,10 @@
 # NetBox-to-Containerlab CI
 
-Fondasi Fase 0 tugas besar SDN Topic 23: perubahan NetBox akan diuji pada twin
+Fondasi tugas besar SDN Topic 23: perubahan NetBox akan diuji pada twin
 FRR sebelum hasil validasi ditulis kembali. Saat ini tersedia model Pydantic,
 Protocol, Settings, hierarki error, fixture sintetis ring empat router, dan unit test.
+Persiapan P1 mencakup konfigurasi lab manual empat router, smoke lab dua router,
+preflight Linux dan pengumpulan bukti. **P1 belum dinyatakan lulus di lab nyata**.
 Fetcher, webhook/queue, renderer, lab manager, orchestrator, probe, validator,
 reporter, sampler, baseline, dan eksperimen **belum diimplementasikan**.
 
@@ -64,6 +66,12 @@ membuat lokasi baru, termasuk saat berpindah antara terminal pengguna dan agen.
 ## Infrastruktur terpisah
 
 Belum ada instalasi sistem, layanan, image pull, atau lab yang dijalankan.
+Panduan persiapan dan pembuktian P1 ada di
+[golden lab](fixtures/golden_lab/README.md), termasuk smoke test T0.4,
+deploy, pemeriksaan delapan peer, 12 ping loopback, cleanup, dan pengulangan.
+Rekomendasi awal: Ubuntu 24.04 LTS WSL2 dengan Docker Engine native dan
+Containerlab 0.79.0. Ini keputusan sementara yang belum diuji pada mesin pengguna.
+Sesi agen mendapat Access denied saat mengakses WSL dan Docker.
 Rencana kombinasi NetBox **4.6.x**, netbox-docker **5.0.2**, netbox-bgp **0.19.0**,
 dan pynetbox **7.8.0** didukung tabel kompatibilitas upstream; sumber dan batas
 verifikasi ada di [bagian 12 desain](docs/pembagian-tugas-netbox-containerlab-ci.md#12-pelengkap-fase-0--draf-untuk-review).
@@ -80,6 +88,8 @@ terverifikasi; `FRR_IMAGE` sengaja kosong sampai P1.
 | `src/twinci/synth/`, `src/twinci/lab/`, `src/twinci/pipeline/` | ponso: renderer, Containerlab, orchestrator |
 | `src/twinci/validation/`, `src/twinci/metrics/` | manu: probe, check, convergence, metrik |
 | `fixtures/` | Golden IR dan ekspektasi; dapat dipakai tanpa NetBox |
+| `fixtures/golden_lab/`, `fixtures/smoke_lab/` | Kandidat konfigurasi manual P1/T0.4; bukti runtime masih diperlukan |
+| `scripts/check-lab-env.sh`, `scripts/collect-lab-evidence.sh` | Preflight dan bukti manual P1; tidak menjalankan installer/deploy/destroy |
 | `tests/unit/` | Test kontrak tanpa layanan |
 | `tests/twin/` | Tempat test lab manu; tidak dikumpulkan oleh default pytest/CI |
 | `experiments/` | manu; baseline Ansible oleh ponso |
@@ -89,7 +99,8 @@ terverifikasi; `FRR_IMAGE` sengaja kosong sampai P1.
 
 Package komponen hanya mempunyai keterangan batas kepemilikan, tanpa
 implementasi dummy yang mengembalikan sukses. Golden IR adalah data sintetis
-sesuai C1, bukan rekaman API/FRR. Golden lab manual dibuat dan dibuktikan pada P1.
+sesuai C1, bukan rekaman API/FRR. Golden lab manual sudah ditulis; pembuktian
+runtime tetap diperlukan pada P1.
 
 ## Langkah berikutnya dan review
 
@@ -98,8 +109,8 @@ sesuai C1, bukan rekaman API/FRR. Golden lab manual dibuat dan dibuktikan pada P
 - **edo:** E1 verifikasi patch/image stack, kemudian E2 bootstrap/seed dan
   rekam API nyata; E3/E4 bergantung E2. E5 dapat mulai dari Protocol dan fixture
   setelah review, dengan queue satu worker dan metadata job yang utuh.
-- **ponso:** P1 buat golden lab manual dari fixture dan buktikan delapan peer
-  Established; P3 bisa mulai dari kontrak lifecycle. P2 menunggu target P1;
+- **ponso:** jalankan panduan P1 untuk membuktikan golden lab manual, delapan peer
+  Established dan cleanup; P3 bisa mulai dari kontrak lifecycle. P2 menunggu target P1;
   P4 bisa memakai fake dan wajib menguji cleanup setelah reporter/deploy gagal.
 - **manu:** M4 sampler/writer bisa mulai dari kontrak metrik, M1 parser/probe
   dari Protocol; output FRR nyata menunggu P1. M2/M3 bergantung M1. Jangan
@@ -119,8 +130,10 @@ schema. Aturan ini baru rekomendasi; branch protection tidak diubah.
 ## Hasil pemeriksaan setup
 
 Pemeriksaan terbaru memakai `.venv` proyek: Python 3.12.4, pytest 8.4.2 dan
-Ruff 0.8.6. Hasil: **26 unit test lulus** dengan direktori sementara/cache unik,
+Ruff 0.8.6. Hasil terbaru: **32 unit test lulus** dengan direktori sementara/cache unik,
 `ruff check .`, `ruff format --check .`, dan `uv lock --check --offline` lulus.
 Pemeriksaan awal memakai paket global; kegagalan jaringan saat membuat lockfile
 dan cache pytest Windows sudah memiliki langkah penyelesaian di atas.
 Instalasi bersih pada mesin lain dan job GitHub Actions belum diverifikasi.
+Enam test tambahan memeriksa wiring, bind mount, serta konfigurasi manual
+terhadap golden IR; ini pemeriksaan statis, bukan pembuktian FRR berjalan.
