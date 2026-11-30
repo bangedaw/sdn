@@ -1,1 +1,1 @@
-"""ponso: Containerlab lifecycle (P3). Implementation pending."""
+"""ponso: Containerlab lifecycle (P3); see containerlab.ContainerlabManager."""

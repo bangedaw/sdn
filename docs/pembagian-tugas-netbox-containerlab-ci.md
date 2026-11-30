@@ -1611,6 +1611,63 @@ fixture parser FRR M1. Rujukan keputusan: [Docker Ubuntu](https://docs.docker.co
 [startup FRR 10.7.1](https://github.com/FRRouting/frr/blob/frr-10.7.1/docker/alpine/docker-start),
 [daemon FRR 10.7.1](https://github.com/FRRouting/frr/blob/frr-10.7.1/tools/etc/frr/daemons).
 
+### 12.9 Implementasi P3 — manager lifecycle
+
+Perubahan berikutnya setelah persiapan/P1 adalah P3 dengan branch yang dituju
+`feat/lab-manager`. Implementasi di `src/twinci/lab/containerlab.py` mengikuti
+Protocol LabManager yang sudah ada; tidak mengubah model atau signature bersama.
+
+Ketentuan dari desain tetap: deploy menghasilkan LabHandle dengan timestamp
+aware, nama container aktual dari inspect, destroy menerima handle atau bundle,
+serta error komponen dibungkus LabError. Retensi dan cleanup di finally milik
+P4; deploy P3 tidak melakukan rollback otomatis yang dapat mengabaikan flag
+KEEP_LAB_ON_FAIL.
+
+**Keputusan pelengkap implementasi:**
+
+- Subprocess memakai argv, tanpa shell, stdin noninteraktif, timeout positif
+  finite per perintah (default 120 detik), dan error exit/timeout/OSError
+  diteruskan sebagai LabError dengan diagnostic terbatas. Tidak ada auto-sudo
+  atau proses yang dijalankan saat import/inisialisasi.
+- Runtime Docker dipilih eksplisit. Variabel CLAB_* dihapus dari environment
+  anak supaya flag all, node-filter, topo, atau labdir tidak mengubah target.
+  FRR_IMAGE serta konfigurasi koneksi Docker milik caller tetap diteruskan.
+- Topologi harus file lokal di root bundle, dengan nama tepat sesuai target
+  dan daftar node nonkosong. Deploy menolak benturan nama lab yang sudah ada,
+  tanpa reconfigure. Sesudah deploy, manager memerlukan semua node running.
+- Inspect ringkas dibaca sebagai JSON object per lab. Pemetaan node dilengkapi
+  Docker inspect memakai label resmi containerlab, clab-node-name dan
+  clab-topo-file. Nama serta ID container dicocokkan dengan inspect ringkas;
+  tidak memecah atau menebak nama container berdasarkan prefix.
+- Destroy memvalidasi nama/path target, tetap mencoba perintah destroy untuk
+  deploy parsial tanpa container/handle, lalu memeriksa sisa container dan
+  direktori clab-<name>. Source konfigurasi dan bukti tidak dihapus manager.
+  Topologi yang hilang/berganti nama menghasilkan LabError; simpan file sampai
+  teardown berhasil. Tidak ada fallback penghapusan global.
+- cleanup_stale adalah operasi pemeliharaan eksplisit ketika worker berhenti.
+  Hanya prefix literal twin- atau lebih sempit, dan path topologi di bawah
+  runs_dir yang dapat ditarget. Golden fixture di luar runs_dir tidak termasuk.
+  Tidak menganggap umur/status running sebagai bukti "stale". Operator/caller
+  menentukan waktu pemanggilannya; termasuk lab debug yang sengaja ditinggalkan.
+  Upaya dilakukan per lab; bila ada kegagalan, error mencantumkan daftar sukses
+  dan error, bukan mengembalikan list yang menyembunyikan kegagalan parsial.
+
+**Verifikasi:** respons CLI pada unit test dibuat sintetis dan diberi label
+demikian, bukan rekaman Containerlab nyata. Tersedia test Linux opt-in di
+tests/twin/test_lab_manager.py yang tetap di luar CI dasar dan default pytest.
+Pada Windows test nyata dilewati; itu bukan hasil lulus lifecycle.
+Pembuktian tidak adanya veth/network sisa tetap membutuhkan host Linux.
+
+[Dokumentasi inspect](https://containerlab.dev/cmd/inspect/) dan
+[destroy](https://containerlab.dev/cmd/destroy/) resmi dipakai untuk perilaku CLI;
+[label resmi](https://github.com/srl-labs/containerlab/blob/main/constants/labels.go)
+dipakai untuk identitas node. Sumber/dokumentasi saat ini mendukung pilihan
+adapter tersebut; sumber tag 0.79.0 tidak berhasil diambil dalam sesi ini.
+Kecocokan format dan operasi nyata pada target 0.79.0 **belum diverifikasi**.
+Catat output/versi aktual pada pengujian Linux; format tak dikenal ditolak,
+bukan dianggap deploy/cleanup sukses. P3 belum memenuhi DoD runtime sebelum
+deploy–destroy golden lab dan pemeriksaan sisa resource benar-benar dibuktikan.
+
 ## Referensi
 
 - Dokumen sumber: "Network Automation Research" (OJSDN topik 1), Topic 23: NetBox-to-Containerlab CI
