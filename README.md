@@ -5,7 +5,10 @@ FRR sebelum hasil validasi ditulis kembali. Saat ini tersedia model Pydantic,
 Protocol, Settings, hierarki error, fixture sintetis ring empat router, dan unit test.
 Persiapan P1 mencakup konfigurasi lab manual empat router, smoke lab dua router,
 preflight Linux dan pengumpulan bukti. **P1 belum dinyatakan lulus di lab nyata**.
-Fetcher, webhook/queue, renderer, lab manager, orchestrator, probe, validator,
+P3 menyediakan `ContainerlabManager` untuk deploy, inspect, destroy, dan cleanup
+eksplisit, beserta unit test dan test lifecycle Linux yang harus diaktifkan.
+Pembuktian P3 terhadap daemon/lab nyata masih menunggu lingkungan Linux.
+Fetcher, webhook/queue, renderer, orchestrator, probe, validator,
 reporter, sampler, baseline, dan eksperimen **belum diimplementasikan**.
 
 Acuan tunggal: [pembagian tugas dan desain C1–C12](docs/pembagian-tugas-netbox-containerlab-ci.md).
@@ -91,14 +94,14 @@ terverifikasi; `FRR_IMAGE` sengaja kosong sampai P1.
 | `fixtures/golden_lab/`, `fixtures/smoke_lab/` | Kandidat konfigurasi manual P1/T0.4; bukti runtime masih diperlukan |
 | `scripts/check-lab-env.sh`, `scripts/collect-lab-evidence.sh` | Preflight dan bukti manual P1; tidak menjalankan installer/deploy/destroy |
 | `tests/unit/` | Test kontrak tanpa layanan |
-| `tests/twin/` | Tempat test lab manu; tidak dikumpulkan oleh default pytest/CI |
+| `tests/twin/` | Test lifecycle P3 ponso dan tempat test validasi manu; di luar default pytest/CI |
 | `experiments/` | manu; baseline Ansible oleh ponso |
 | `docs/` | Satu dokumen desain/pembagian tugas |
 | `.github/workflows/ci.yml` | CI Python + uv, sync locked, Ruff, unit test |
 | `runs/` | Artefak lokal, diabaikan Git |
 
-Package komponen hanya mempunyai keterangan batas kepemilikan, tanpa
-implementasi dummy yang mengembalikan sukses. Golden IR adalah data sintetis
+Package yang belum diimplementasikan hanya berisi keterangan kepemilikan;
+manager lab P3 sudah mempunyai implementasi nyata. Golden IR adalah data sintetis
 sesuai C1, bukan rekaman API/FRR. Golden lab manual sudah ditulis; pembuktian
 runtime tetap diperlukan pada P1.
 
@@ -110,7 +113,7 @@ runtime tetap diperlukan pada P1.
   rekam API nyata; E3/E4 bergantung E2. E5 dapat mulai dari Protocol dan fixture
   setelah review, dengan queue satu worker dan metadata job yang utuh.
 - **ponso:** jalankan panduan P1 untuk membuktikan golden lab manual, delapan peer
-  Established dan cleanup; P3 bisa mulai dari kontrak lifecycle. P2 menunggu target P1;
+  Established dan cleanup; uji lifecycle P3 sesuai panduan tests/twin. P2 menunggu target P1;
   P4 bisa memakai fake dan wajib menguji cleanup setelah reporter/deploy gagal.
 - **manu:** M4 sampler/writer bisa mulai dari kontrak metrik, M1 parser/probe
   dari Protocol; output FRR nyata menunggu P1. M2/M3 bergantung M1. Jangan
@@ -130,10 +133,57 @@ schema. Aturan ini baru rekomendasi; branch protection tidak diubah.
 ## Hasil pemeriksaan setup
 
 Pemeriksaan terbaru memakai `.venv` proyek: Python 3.12.4, pytest 8.4.2 dan
-Ruff 0.8.6. Hasil terbaru: **32 unit test lulus** dengan direktori sementara/cache unik,
+Ruff 0.8.6. Hasil terbaru: **82 unit test lulus** dengan direktori sementara/cache unik,
 `ruff check .`, `ruff format --check .`, dan `uv lock --check --offline` lulus.
 Pemeriksaan awal memakai paket global; kegagalan jaringan saat membuat lockfile
 dan cache pytest Windows sudah memiliki langkah penyelesaian di atas.
 Instalasi bersih pada mesin lain dan job GitHub Actions belum diverifikasi.
 Enam test tambahan memeriksa wiring, bind mount, serta konfigurasi manual
 terhadap golden IR; ini pemeriksaan statis, bukan pembuktian FRR berjalan.
+Tambahan 50 kasus P3 menguji lifecycle dengan respons CLI sintetis dan kegagalan
+proses. Test lifecycle nyata berstatus skipped di Windows; tidak dihitung lulus.
+
+## Containerlab manager (P3)
+
+Implementasi: `src/twinci/lab/containerlab.py`. Manager mengikuti Protocol C3,
+memakai argv tanpa shell, timeout per proses, serta runtime Docker eksplisit.
+Environment `FRR_IMAGE` diteruskan; `CLAB_*` dihapus dari proses anak agar flag
+scope/path tidak berubah oleh konfigurasi shell. Manager tidak menambahkan sudo.
+
+Pemakaian oleh caller dengan bundle khusus satu run bernama unik:
+
+```python
+from twinci.lab.containerlab import ContainerlabManager
+
+# bundle disediakan renderer P2 atau salinan fixture dengan nama run unik.
+# Persiapan salinan untuk uji nyata tersedia di tests/twin/test_lab_manager.py.
+manager = ContainerlabManager(timeout_s=180)
+handle = manager.deploy(bundle)
+# Caller memakai handle untuk probe/validasi, lalu memanggil:
+manager.destroy(handle)
+```
+
+Contoh ini menunjukkan API; alur try/finally dan retensi diimplementasikan pada
+P4. Untuk menjalankan percobaan lengkap sekarang, gunakan test lifecycle opt-in
+yang membuat nama lab unik dan selalu mencoba cleanup. Nama node dipetakan dari
+label Docker resmi pada container hasil inspect, bukan pola nama container.
+Deploy menolak lab dengan nama sama yang sudah ada; caller harus memakai
+run_id unik dan tidak memakai destroy untuk mengambil alih lab sesi lain.
+P4 kelak mengatur retensi KEEP_LAB_ON_FAIL; manager tidak otomatis rollback.
+
+`destroy(bundle)` juga dapat dipakai setelah deploy gagal sebelum handle
+tersedia. Pertahankan file topologi asli sampai cleanup berhasil. File yang
+hilang, nama topologi berubah, atau identitas/path tidak cocok menghasilkan
+LabError. Manager tidak menggantinya dengan destroy seluruh lab/prefix.
+
+`cleanup_stale(prefix="twin-")` hanya dipanggil secara eksplisit ketika worker
+berhenti. Operasi ini menganggap lab ber-prefix tersebut di bawah `runs_dir`
+layak dibersihkan, termasuk lab debug yang dipertahankan. Tidak ada deteksi umur
+atau worker aktif. Prefix wildcard/kosong ditolak; topologi di luar `runs_dir`
+diabaikan. Untuk teardown satu run, selalu gunakan `destroy(target)`.
+
+Deploy/destroy memakai direktori topologi sebagai cwd. `destroy --cleanup`
+meminta Containerlab membersihkan direktorinya sendiri dan memeriksa ulang
+sisa container/direktori; source topologi/config dan bukti run dipertahankan.
+Ketiadaan veth/network sisa tetap perlu pembuktian Linux sesuai P1/P3.
+Petunjuk uji nyata: [tests/twin](tests/twin/README.md).
