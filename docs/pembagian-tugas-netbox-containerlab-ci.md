@@ -1035,11 +1035,14 @@ classDiagram
         -sampler: ResourceSampler
         -metrics: MetricsWriter
         +run(job: PipelineJob) PipelineRun
+        +pending_cleanup: LabHandle | LabBundle | None
+        +cleanup_pending_lab()
     }
 
     class StageTimer {
         +stage(name) contextmanager
         +timings() list~StageTiming~
+        +record(timing: StageTiming)
         +current_stage: Stage | None
     }
 
@@ -1135,7 +1138,7 @@ classDiagram
     ScenarioRunner ..> WebhookIngress : HTTP GET /runs
 ```
 
-**Pelengkap Fase 0 — algoritma kontraktual `PipelineOrchestrator.run(job)` (belum implementasi P4):**
+**Pelengkap Fase 0 — algoritma kontraktual `PipelineOrchestrator.run(job)` (implementasi P4 dan keputusan tambahan pada 12.11):**
 
 1. Salin seluruh PipelineJob ke PipelineRun, status running, isi started_at; ukur queue_wait dari created_at (waktu ingress pertama). StageTimer milik ponso mengimplementasikan ActiveStageSource; snapshot current_stage thread-safe, None di antara stage. Durasi memakai monotonic clock; timestamp aware UTC.
 2. Start sampler; fetch, render; simpan bundle **sebelum** mencoba deploy. Tandai deploy_attempted sebelum memanggil deploy. LabHandle baru tersedia sesudah inspect berhasil. Gunakan lab_name dari run_id penuh agar tidak berbenturan.
@@ -1724,6 +1727,88 @@ cache belum berisi build backend. Paket wheel/template perlu diverifikasi
 dengan uv build pada lingkungan berjaringan; jangan mengklaim build lulus.
 Rujukan: [Jinja API](https://jinja.palletsprojects.com/en/stable/api/) dan
 [environment topologi Containerlab](https://containerlab.dev/manual/topo-def-file/#environment-variables).
+
+### 12.11 Implementasi P4 — orchestrator dan StageTimer
+
+Branch yang dituju `feat/pipeline-orchestrator`. File timing.py dan
+orchestrator.py mengimplementasikan algoritma bagian 6 melalui Protocol C3 yang
+sudah ada, tanpa menduplikasi StageTiming, mengubah model, atau mengambil alih
+fetcher/reporter/queue/probe/validator/sampler/writer milik edo/manu.
+
+**Ketentuan dari desain yang diterapkan:** metadata PipelineJob disalin utuh;
+queue_wait memakai waktu ingress; seluruh stage utama berurutan; timeout
+konvergensi tetap diteruskan ke validate dengan expectations independen; laporan
+ERROR mempertahankan convergence yang sudah diukur tanpa mengarang hasil.
+ProbeFactory berada di sela deploy dan convergence (current_stage=None), bukan
+ditambahkan ke waktu deploy. Reporter dijalankan setelah report lokal tersedia
+jika disk mengizinkan, dan cleanup/finalisasi memakai finally bersarang.
+
+**Pelengkap implementasi untuk review tim:**
+
+- StageTimer memakai monotonic duration dan timestamp UTC, record untuk interval
+  queue yang sudah lewat, lock untuk pembacaan stage aktif/timings, serta menolak
+  stage bertumpuk. Snapshot timings tidak dapat memutasi data internal timer.
+- Semua dependency wajib diberikan secara eksplisit; tidak ada implementasi
+  default yang melaporkan sukses. Sebuah instance menserialkan pemanggilan run;
+  C7 tetap mengharuskan satu worker/instance layanan pada host. P4 menolak mode
+  baseline sebelum fetch/deploy; P5/M6 memakai runner tersendiri.
+- Lab retained atau cleanup gagal menjadi pending_cleanup pada instance;
+  pemanggilan run berikutnya menghasilkan ERROR sebelum fetch/deploy agar tidak
+  memulai twin kedua. Snapshot target dapat dibaca, tetapi hanya
+  cleanup_pending_lab() yang berhasil menjalankan destroy target tersebut yang
+  membuka penahan. Operasi pemulihan tidak otomatis dan kegagalan mempertahankan
+  target. Riwayat hasil run lama tidak ditulis ulang. Ini penahan dalam memori,
+  bukan registry lintas proses/restart; I1 harus memeriksa resource host sebelum
+  menghidupkan worker baru. Metode ini melengkapi class P4, bukan mengubah
+  Protocol LabManager atau menambah platform antrean/database.
+- Settings disalin saat konstruksi, tanpa membuka koneksi atau membuat folder.
+  Setiap run membuat folder secara eksklusif. ID lowercase kanonik dipakai
+  langsung, selain yang berawalan encoded-. ID lain/berawalan reserved tersebut
+  di-encode penuh sebagai encoded-<UTF8-hex> untuk path dan nama lab. Tidak ada
+  pemotongan ID; run_id pada model serta korelasi tetap asli. Penolakan folder
+  yang sudah ada menghasilkan ERROR tanpa menimpa artefak atau deploy ulang.
+- report.json berisi ValidationReport; run.json awal/final berisi PipelineRun
+  lengkap. Penulisan memakai temporary file dalam direktori yang sama, flush,
+  fsync dan os.replace. File sumber lab/evidence lain tidak dihapus. Snapshot
+  final ditulis sesudah upaya cleanup/sampler/writer; jika gagal, error terlihat
+  pada return/API/log dan snapshot lama mungkin masih running. Jangan menyatakan
+  persistensi final berhasil hanya karena file snapshot awal masih tersedia.
+- Reporter menerima snapshot running dengan verdict yang sudah tersedia,
+  sebelum hasil reporting/cleanup diketahui. Keluaran ReportingOutcome divalidasi;
+  not_attempted/None dari pemanggilan report dianggap kegagalan pelaporan.
+  Partial/skipped_targets diteruskan tanpa diubah menjadi verdict ERROR.
+  Tidak ada write-back kedua hanya untuk mengubah status cleanup di NetBox.
+- Writer menerima snapshot done dan timings/samples yang sudah terkumpul.
+  Timestamp finished_at otoritatif ditetapkan setelah upaya writer, sebelum
+  simpan final. Urutan writer: samples, timings, result; exception biasa pada satu
+  writer tidak melewati writer berikutnya. Snapshot/deep copy mencegah komponen
+  mengubah hasil/korelasi otoritatif. Hasil run.json/return menjadi acuan final,
+  termasuk error yang terjadi ketika write_result atau persistensi gagal.
+- Error sampling dan penyimpanan lokal dicatat pada metrics_error bersama error
+  writer, dengan label sumber seperti persistence.run.json. Ini usulan penggunaan
+  field diagnostik yang sudah ada; tidak menambah field kontrak. Kegagalan start
+  sampler tidak membatalkan validasi, tetapi stop tetap dicoba untuk start parsial.
+  Sampel run lain ditolak/discard seluruh batch; statistik kosong ditangani M4.
+- Clock skew negatif tidak dipaksa menjadi angka nol: queue_wait dihilangkan
+  dan/atau time_to_validation_s null, dengan metrics_error. Verdict routing tidak
+  diubah oleh kegagalan pengukuran. Time to validation berhenti setelah upaya
+  report, termasuk report gagal; tidak mencakup teardown.
+- Exception biasa fase fetch sampai validate menghasilkan ERROR; reporter,
+  cleanup, metrik, dan persistensi mempunyai kanal error masing-masing. Jika
+  validator mengembalikan ERROR dengan checks parsial, hasil itu dipertahankan.
+  Jika validator melempar sebelum hasil tersedia, checks kosong (tidak dibuat
+  hasil parsial fiktif). Report harus memakai convergence yang benar-benar
+  diukur. Interrupt/SystemExit tidak ditelan; cleanup/finalisasi tetap diupayakan
+  melalui finally sebelum kontrol diteruskan ke caller.
+
+P4 diuji tanpa NetBox/Docker lewat fake yang hanya berada di tests/unit.
+Pengujian tambahan memakai renderer P2 dan JobQueue E5 asli dengan komponen lain
+palsu untuk memeriksa kompatibilitas, bukan membuktikan pipeline nyata. Sumber
+implementasi timing/persistensi: [monotonic](https://docs.python.org/3.12/library/time.html#time.monotonic),
+[Lock](https://docs.python.org/3.12/library/threading.html#lock-objects), dan
+[os.replace](https://docs.python.org/3.12/library/os.html#os.replace).
+Integrasi I1 masih membutuhkan E4 dan M1–M4 serta pembuktian lingkungan P1/P2/P3.
+Tidak ada klaim kontrak sudah disetujui atau pipeline end-to-end sudah lulus.
 
 ## Referensi
 

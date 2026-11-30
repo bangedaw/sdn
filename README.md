@@ -17,7 +17,10 @@ E3 menyediakan `NetBoxTopologyFetcher` (NetBox ke IR); lihat
 P2 menyediakan `JinjaLabRenderer`, empat template paket, serta pemetaan interface
 C1 tanpa koneksi NetBox/lab. Perbandingan kandidat golden dan topologi enam node
 diuji secara statis; pembuktian startup FRR tersedia sebagai test Linux opt-in.
-Orchestrator, probe, validator,
+P4 menyediakan `PipelineOrchestrator` dan `StageTimer` dengan unit test berbasis
+Protocol/fake, penanganan kegagalan dan hasil lokal. Integrasi semua komponen
+asli belum tersedia karena reporter/probe/validator/metrik masih menunggu pemilik.
+Probe, validator,
 reporter, sampler, baseline, dan eksperimen **belum diimplementasikan**.
 
 Acuan tunggal: [pembagian tugas dan desain C1–C12](docs/pembagian-tugas-netbox-containerlab-ci.md).
@@ -125,7 +128,8 @@ runtime tetap diperlukan pada P1.
 - **ponso:** jalankan panduan P1 untuk membuktikan golden lab manual, delapan peer
   Established dan cleanup; uji lifecycle P3 dan startup hasil renderer P2 sesuai
   panduan tests/twin. Target golden P2 masih menunggu bukti runtime P1;
-  P4 bisa memakai fake dan wajib menguji cleanup setelah reporter/deploy gagal.
+  P4 sudah diuji dengan fake, queue asli dan renderer asli tanpa lab. Lanjutkan
+  pembuktian Linux/integrasi I1; tugas implementasi berikutnya P5 memerlukan M4.
 - **manu:** M4 sampler/writer bisa mulai dari kontrak metrik, M1 parser/probe
   dari Protocol; output FRR nyata menunggu P1. M2/M3 bergantung M1. Jangan
   menggunakan konfigurasi kandidat untuk mematikan kebutuhan default route.
@@ -144,7 +148,7 @@ schema. Aturan ini baru rekomendasi; branch protection tidak diubah.
 ## Hasil pemeriksaan setup
 
 Pemeriksaan terbaru memakai `.venv` proyek: Python 3.12.4, pytest 8.4.2 dan
-Ruff 0.8.6. Hasil terbaru: **190 unit test lulus** dengan direktori sementara/cache unik,
+Ruff 0.8.6. Hasil terbaru: **244 unit test lulus** dengan direktori sementara/cache unik,
 `ruff check .`, `ruff format --check .`, dan `uv lock --check --offline` lulus.
 Pemeriksaan awal memakai paket global; kegagalan jaringan saat membuat lockfile
 dan cache pytest Windows sudah memiliki langkah penyelesaian di atas.
@@ -157,6 +161,76 @@ P2 menambahkan 32 kasus unit test renderer; test Linux hasil render juga di luar
 CI dasar. Satu warning deprecation FastAPI/Starlette pada test ingress masih
 terlihat. Build distribusi offline belum bisa dijalankan karena hatchling tidak
 tersedia di cache; pengemasan wheel masih perlu dicek pada lingkungan berjaringan.
+P4 menambahkan 54 kasus timer/orchestrator, termasuk cleanup deploy parsial,
+reporter gagal, kombinasi error, retensi, clock skew, persistensi atomik dan
+pemanggilan melalui JobQueue. Tidak ada klaim pipeline utuh sudah berjalan.
+
+## Orchestrator dan pengukuran stage (P4)
+
+Implementasi berada di `src/twinci/pipeline/orchestrator.py` dan `timing.py`.
+Semua komponen wajib diberikan oleh pemanggil melalui Protocol C3; tidak ada
+komponen dummy/default sukses di production. Contoh penyambungan pada I1 setelah
+objek komponen asli disiapkan oleh pemilik masing-masing:
+
+```python
+from twinci.pipeline.orchestrator import PipelineOrchestrator
+
+pipeline = PipelineOrchestrator(
+    source=fetcher, renderer=renderer, lab=lab_manager,
+    probe_factory=probe_factory, validator=validator, reporter=reporter,
+    sampler=sampler, metrics=metrics_writer, settings=settings,
+)
+# E5 dapat menerima pipeline.run sebagai runner:
+# app = create_app(settings, runner=pipeline.run)
+```
+
+Ini contoh komposisi, bukan entrypoint yang sudah dapat menjalankan seluruh
+pipeline. E4 dan M1–M4 masih harus menyediakan implementasi aslinya. P4 khusus
+mode pipeline; mode baseline menggunakan runner P5/M6 tersendiri.
+
+StageTimer memakai monotonic clock untuk durasi, timestamp UTC, serta lock untuk
+current_stage dan snapshot timings. Hanya satu stage aktif; di antara stage
+nilainya None. StageTiming tetap didefinisikan hanya di models/metrics.py.
+queue_wait diukur dari created_at ingress sampai run mulai; time_to_validation
+dari event paling awal (created_at untuk manual) sampai upaya reporter selesai,
+termasuk reporter gagal. Teardown berada sesudahnya. Clock skew negatif dicatat
+sebagai metrics_error dengan nilai null/interval dihilangkan, tidak dijadikan nol.
+
+Setiap run mendapat direktori baru `runs/<run_id>/` dan lab `twin-<run_id>`.
+ID queue biasa dipertahankan; ID nonstandar dan ID berawalan encoded- dipetakan
+secara penuh ke `encoded-<UTF8-hex>` agar tetap unik dan tidak menjadi traversal
+path. Metadata run_id/correlation_id/trigger/ekspektasi tidak diubah. Run directory
+yang sudah ada ditolak, tanpa menimpa hasil atau mencoba deploy.
+
+Sebelum write-back, P4 menyimpan report.json serta snapshot run.json. Setelah
+cleanup, stop sampler, dan upaya penulisan metrik, run.json diganti secara atomik
+dengan hasil akhir. Reporter/writer menerima deep-copy agar tidak mengubah
+hasil otoritatif. Writer menerima snapshot berstatus done; finished_at pada hasil
+otoritatif ditetapkan setelah upaya writer dan sebelum persistensi final.
+
+FAIL/ERROR dengan KEEP_LAB_ON_FAIL=true dapat dipertahankan; PASS tetap
+dibersihkan, termasuk saat reporter gagal. Deploy parsial memakai bundle sebagai
+target destroy bila handle belum tersedia. P4 tidak memanggil cleanup_stale.
+Status reporting/cleanup serta error utama tetap terpisah. Error sampler/writer
+dan penyimpanan artefak lokal dicatat di metrics_error tanpa mengganti verdict;
+sampler.stop tetap dicoba setelah start gagal sebagian. Sampel dengan run_id
+lain ditolak agar metrik eksperimen tidak tercampur.
+
+Jika disk menolak persistensi final, snapshot sebelumnya bisa tetap berstatus
+running; periksa metrics_error pada hasil return/API dan log, jangan menganggap
+snapshot lama sebagai hasil final. Exception biasa komponen membentuk report
+ERROR atau error pada kanal terkait; KeyboardInterrupt/SystemExit diteruskan
+sesudah upaya finalisasi. Satu lock mencegah overlap pemanggilan pada instance
+yang sama; deployment layanan tetap wajib memakai satu worker/instance per host.
+
+Jika cleanup gagal atau lab dipertahankan, `pipeline.pending_cleanup` menyimpan
+snapshot target dan run berikutnya pada instance itu berakhir ERROR sebelum
+fetch/deploy. Sesudah pemeriksaan/debug selesai, caller dapat memanggil
+`pipeline.cleanup_pending_lab()` untuk destroy target tersebut dan membuka
+penahan hanya jika cleanup berhasil. Ini operasi eksplisit; lab debug tidak
+dihapus otomatis. Status cleanup pada hasil run lama tetap catatan historis.
+Penahan ini berada di memori instance, sehingga sebelum worker dihidupkan ulang,
+integrasi I1 harus memeriksa/membersihkan resource lama di host sesuai P3.
 
 ## Renderer IR ke lab (P2)
 
