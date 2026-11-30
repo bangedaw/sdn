@@ -20,8 +20,10 @@ diuji secara statis; pembuktian startup FRR tersedia sebagai test Linux opt-in.
 P4 menyediakan `PipelineOrchestrator` dan `StageTimer` dengan unit test berbasis
 Protocol/fake, penanganan kegagalan dan hasil lokal. Integrasi semua komponen
 asli belum tersedia karena reporter/probe/validator/metrik masih menunggu pemilik.
-Probe, validator,
-reporter, sampler, baseline, dan eksperimen **belum diimplementasikan**.
+P5 menyediakan target persisten, playbook Ansible dan runner pengukuran;
+[panduan P5](experiments/baselines/ansible/README.md) memisahkan persiapan,
+apply tanpa pengukuran, reset dan integrasi M4. DoD CSV/runtime P5 belum terpenuhi.
+Probe, validator, reporter, sampler/writer, dan eksperimen **belum diimplementasikan**.
 
 Acuan tunggal: [pembagian tugas dan desain C1–C12](docs/pembagian-tugas-netbox-containerlab-ci.md).
 Pelengkap Fase 0 di bagian 12 masih draf review ketiga anggota.
@@ -51,7 +53,7 @@ pytest, httpx; grup `analysis` (pandas, matplotlib, JupyterLab) dan `baseline`
 
 ```bash
 uv sync --locked --group analysis
-# Untuk ponso di Linux/WSL; koleksi community.docker disiapkan pada P5:
+# Untuk ponso di Linux/WSL; instalasi koleksi terpisah ada di panduan P5:
 uv sync --locked --group baseline
 ```
 
@@ -103,6 +105,7 @@ terverifikasi; `FRR_IMAGE` sengaja kosong sampai P1.
 | `src/twinci/models/`, `interfaces.py`, `config.py`, `errors.py` | Fondasi bersama; review edo, ponso, manu |
 | `src/twinci/netbox/`, `src/twinci/api/`, `deploy/netbox/` | edo: NetBox, fetcher, reporter, ingress, queue |
 | `src/twinci/synth/`, `src/twinci/lab/`, `src/twinci/pipeline/` | ponso: renderer, Containerlab, orchestrator |
+| `src/twinci/baselines/`, `experiments/baselines/ansible/` | ponso: target persisten, Ansible, runner P5 |
 | `src/twinci/validation/`, `src/twinci/metrics/` | manu: probe, check, convergence, metrik |
 | `fixtures/` | Golden IR dan ekspektasi; dapat dipakai tanpa NetBox |
 | `fixtures/golden_lab/`, `fixtures/smoke_lab/` | Kandidat konfigurasi manual P1/T0.4; bukti runtime masih diperlukan |
@@ -121,7 +124,7 @@ runtime tetap diperlukan pada P1.
 
 ## Langkah berikutnya dan review
 
-- **Bersama:** review perubahan kontrak schema 1.1 dan lockfile; jalankan
+- **Bersama:** review perubahan kontrak schema 1.2 (`config_apply`, baseline tanpa verdict) dan lockfile; jalankan
   `uv sync --locked --group dev` pada checkout setiap anggota, lalu pemeriksaan CI.
 - **edo:** E1, E2, E3, dan E5 sudah tersedia. Berikutnya E4 reporter, lalu E6
   Event Rule + rekaman payload webhook nyata.
@@ -129,7 +132,8 @@ runtime tetap diperlukan pada P1.
   Established dan cleanup; uji lifecycle P3 dan startup hasil renderer P2 sesuai
   panduan tests/twin. Target golden P2 masih menunggu bukti runtime P1;
   P4 sudah diuji dengan fake, queue asli dan renderer asli tanpa lab. Lanjutkan
-  pembuktian Linux/integrasi I1; tugas implementasi berikutnya P5 memerlukan M4.
+  pembuktian Linux/integrasi I1 dan test reload P5; hubungkan runner baseline
+  dengan sampler/writer M4 setelah tersedia. Jangan membuat CSV atau verdict palsu.
 - **manu:** M4 sampler/writer bisa mulai dari kontrak metrik, M1 parser/probe
   dari Protocol; output FRR nyata menunggu P1. M2/M3 bergantung M1. Jangan
   menggunakan konfigurasi kandidat untuk mematikan kebutuhan default route.
@@ -148,11 +152,16 @@ schema. Aturan ini baru rekomendasi; branch protection tidak diubah.
 ## Hasil pemeriksaan setup
 
 Pemeriksaan terbaru memakai `.venv` proyek: Python 3.12.4, pytest 8.4.2 dan
-Ruff 0.8.6. Hasil terbaru: **244 unit test lulus** dengan direktori sementara/cache unik,
+Ruff 0.8.6. Hasil terbaru: **269 unit test lulus** dengan direktori sementara/cache unik,
 `ruff check .`, `ruff format --check .`, dan `uv lock --check --offline` lulus.
 Pemeriksaan awal memakai paket global; kegagalan jaringan saat membuat lockfile
 dan cache pytest Windows sudah memiliki langkah penyelesaian di atas.
 Instalasi bersih pada mesin lain dan job GitHub Actions belum diverifikasi.
+P5 menambahkan 25 kasus unit untuk target persisten, subprocess Ansible dengan
+fake, kegagalan bootstrap, korelasi sampel, stage aktif dan baseline tanpa verdict.
+Test lab P5 Linux berstatus skipped pada Windows; Ansible syntax-check dan
+pengukuran CSV M4 belum dijalankan. Schema sumber kini 1.2; artefak lama 1.1
+harus dipertahankan dengan versi kodenya, bukan dilabel ulang.
 Enam test tambahan memeriksa wiring, bind mount, serta konfigurasi manual
 terhadap golden IR; ini pemeriksaan statis, bukan pembuktian FRR berjalan.
 Tambahan 50 kasus P3 menguji lifecycle dengan respons CLI sintetis dan kegagalan

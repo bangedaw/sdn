@@ -31,3 +31,7 @@ class ReportingError(TwinCIError):
 
 class ConfigurationError(TwinCIError):
     """A component is missing required runtime configuration."""
+
+
+class BaselineError(TwinCIError):
+    """P5 target/preflight/Ansible application failed; no routing verdict is implied."""

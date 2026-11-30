@@ -4,7 +4,7 @@ from typing import Literal, Self
 
 from pydantic import AwareDatetime, Field, model_validator
 
-from twinci.models.base import Model, SchemaVersion
+from twinci.models.base import SCHEMA_VERSION, Model, SchemaVersion
 from twinci.models.events import NetBoxEvent
 from twinci.models.expectations import ValidationExpectations
 
@@ -26,7 +26,7 @@ class RunContext(Model):
 
 
 class PipelineJob(Model):
-    schema_version: SchemaVersion = "1.1"
+    schema_version: SchemaVersion = SCHEMA_VERSION
     run_id: str = Field(min_length=1)
     created_at: AwareDatetime  # First ingress receipt; not remote NetBox event time.
     trigger: list[NetBoxEvent] = Field(default_factory=list)

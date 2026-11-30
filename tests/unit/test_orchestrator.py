@@ -202,7 +202,7 @@ def test_success_stage_order_metadata_and_local_results(components):
         "timings",
         "result",
     ]
-    assert [timing.stage for timing in run.timings] == list(Stage)
+    assert [timing.stage for timing in run.timings] == [s for s in Stage if s != Stage.CONFIG_APPLY]
     assert run.timings[0].duration_s == 5
     assert all(t.duration_s == 1 for t in run.timings[1:])
     assert dict(c.trace)["render"] == Stage.RENDER
@@ -466,7 +466,7 @@ def test_failed_atomic_persistence_does_not_skip_reporting_or_cleanup(components
     def denied(*args):
         raise PermissionError("synthetic disk failure")
 
-    monkeypatch.setattr("twinci.pipeline.orchestrator.os.replace", denied)
+    monkeypatch.setattr("twinci.pipeline.artifacts.os.replace", denied)
     run = c.orchestrator().run(c.job)
     assert run.report.verdict == "PASS" and "persistence" in run.metrics_error
     assert run.reporting.status == "succeeded" and run.cleanup_status == "succeeded"
@@ -560,7 +560,7 @@ def test_final_write_failure_keeps_previous_valid_json_and_returns_diagnostic(
                 raise PermissionError("synthetic final snapshot failure")
         original(source, destination)
 
-    monkeypatch.setattr("twinci.pipeline.orchestrator.os.replace", replace)
+    monkeypatch.setattr("twinci.pipeline.artifacts.os.replace", replace)
     run = c.orchestrator().run(c.job)
     assert run.status == "done" and "final snapshot failure" in run.metrics_error
     assert c.saved().status == "running"  # Earlier snapshot stays valid; never truncated JSON.

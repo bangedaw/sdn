@@ -16,6 +16,7 @@ class Stage(StrEnum):
     TEST_EXEC = "test_exec"
     REPORT = "report"
     TEARDOWN = "teardown"
+    CONFIG_APPLY = "config_apply"  # P5 only; never a routing-validation stage.
 
 
 class StageTiming(Model):

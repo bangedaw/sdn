@@ -1,16 +1,10 @@
 """P4: synchronous pipeline composition, finalization and durable local results."""
 
-import logging
-import os
-import re
-import tempfile
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
-
-from pydantic import BaseModel
 
 from twinci.config import Settings
 from twinci.errors import ConfigurationError
@@ -37,19 +31,17 @@ from twinci.models.report import (
     Status,
     ValidationReport,
 )
+from twinci.pipeline.artifacts import (
+    exception_detail as _detail,
+)
+from twinci.pipeline.artifacts import (
+    record_metrics_error as _metric_error,
+)
+from twinci.pipeline.artifacts import (
+    save_snapshot,
+    storage_key,
+)
 from twinci.pipeline.timing import StageTimer, utc_now
-
-logger = logging.getLogger(__name__)
-
-
-def _detail(exc: BaseException) -> str:
-    return f"{type(exc).__name__}: {exc}"
-
-
-def _metric_error(run: PipelineRun, label: str, exc: BaseException) -> None:
-    detail = f"{label}: {_detail(exc)}"
-    run.metrics_error = f"{run.metrics_error}\n{detail}" if run.metrics_error else detail
-    logger.warning("run %s %s", run.run_id, detail)
 
 
 class PipelineOrchestrator:
@@ -133,11 +125,7 @@ class PipelineOrchestrator:
                 timer.record(
                     StageTiming(stage=Stage.QUEUE_WAIT, started_at=run.created_at, duration_s=wait)
                 )
-            key = run.run_id
-            # Preserve ordinary queue IDs verbatim. Encode other opaque IDs in
-            # full, reserving the prefix to keep this mapping injective.
-            if re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key) is None or key.startswith("encoded-"):
-                key = "encoded-" + key.encode("utf-8").hex()
+            key = storage_key(run.run_id)
             candidate_dir = self._runs_dir / key
             candidate_dir.mkdir(parents=True, exist_ok=False)
             run_dir = candidate_dir
@@ -203,8 +191,8 @@ class PipelineOrchestrator:
     def _report(self, run: PipelineRun, timer: StageTimer, run_dir: Path | None) -> None:
         run.timings = timer.timings()
         if run_dir is not None:
-            self._save(run, run_dir / "report.json", run.report)
-            self._save(run, run_dir / "run.json", run)
+            save_snapshot(run, run_dir / "report.json", run.report)
+            save_snapshot(run, run_dir / "run.json", run)
         try:
             with timer.stage(Stage.REPORT):
                 outcome = self.reporter.report(run.model_copy(deep=True))
@@ -309,41 +297,10 @@ class PipelineOrchestrator:
                 run.status = RunStatus.DONE
                 run.finished_at = self._utc_now()
                 if run_dir is not None:
-                    self._save(run, run_dir / "run.json", run)
+                    save_snapshot(run, run_dir / "run.json", run)
 
     def _completed_snapshot(self, run: PipelineRun) -> PipelineRun:
         snapshot = run.model_copy(deep=True)
         snapshot.status = RunStatus.DONE
         snapshot.finished_at = self._utc_now()
         return snapshot
-
-    @staticmethod
-    def _save(run: PipelineRun, path: Path, model: BaseModel | None) -> None:
-        """Atomically replace only our run's JSON file; no recursive deletion."""
-        temporary: Path | None = None
-        try:
-            if model is None:
-                raise ValueError("cannot persist a missing report")
-            payload = model.model_dump_json(indent=2) + "\n"
-            with tempfile.NamedTemporaryFile(
-                mode="w",
-                encoding="utf-8",
-                newline="\n",
-                dir=path.parent,
-                prefix=f".{path.stem}-",
-                suffix=".tmp",
-                delete=False,
-            ) as stream:
-                temporary = Path(stream.name)
-                stream.write(payload)
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.replace(temporary, path)
-        except Exception as exc:
-            _metric_error(run, f"persistence.{path.name}", exc)
-        finally:
-            if temporary is not None:
-                try:
-                    temporary.unlink(missing_ok=True)
-                except OSError:
-                    logger.warning("cannot remove temporary artifact %s", temporary, exc_info=True)

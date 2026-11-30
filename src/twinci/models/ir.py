@@ -5,7 +5,7 @@ from typing import Self
 
 from pydantic import AwareDatetime, Field, model_validator
 
-from twinci.models.base import ASN, InterfaceName, Model, NodeName, SchemaVersion
+from twinci.models.base import ASN, SCHEMA_VERSION, InterfaceName, Model, NodeName, SchemaVersion
 
 
 class Interface(Model):
@@ -75,7 +75,7 @@ class BgpSession(Model):
 
 
 class Topology(Model):
-    schema_version: SchemaVersion = "1.1"
+    schema_version: SchemaVersion = SCHEMA_VERSION
     scope_tag: str = "twin"
     fetched_at: AwareDatetime
     nodes: list[Node] = Field(min_length=1)
