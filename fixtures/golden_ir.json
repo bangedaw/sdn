@@ -1,0 +1,207 @@
+{
+  "schema_version": "1.1",
+  "scope_tag": "twin",
+  "fetched_at": "2026-11-30T00:00:00Z",
+  "nodes": [
+    {
+      "name": "r1",
+      "site": "bdg",
+      "asn": 65001,
+      "loopback": "10.255.0.1/32",
+      "default_originate": true,
+      "interfaces": [
+        {
+          "name": "eth1",
+          "ipv4": "10.0.12.0/31"
+        },
+        {
+          "name": "eth2",
+          "ipv4": "10.0.14.0/31"
+        },
+        {
+          "name": "lo",
+          "ipv4": "10.255.0.1/32"
+        }
+      ]
+    },
+    {
+      "name": "r2",
+      "site": "jkt",
+      "asn": 65002,
+      "loopback": "10.255.0.2/32",
+      "default_originate": false,
+      "interfaces": [
+        {
+          "name": "eth1",
+          "ipv4": "10.0.12.1/31"
+        },
+        {
+          "name": "eth2",
+          "ipv4": "10.0.23.0/31"
+        },
+        {
+          "name": "lo",
+          "ipv4": "10.255.0.2/32"
+        }
+      ]
+    },
+    {
+      "name": "r3",
+      "site": "sby",
+      "asn": 65003,
+      "loopback": "10.255.0.3/32",
+      "default_originate": false,
+      "interfaces": [
+        {
+          "name": "eth1",
+          "ipv4": "10.0.23.1/31"
+        },
+        {
+          "name": "eth2",
+          "ipv4": "10.0.34.0/31"
+        },
+        {
+          "name": "lo",
+          "ipv4": "10.255.0.3/32"
+        }
+      ]
+    },
+    {
+      "name": "r4",
+      "site": "bdg",
+      "asn": 65004,
+      "loopback": "10.255.0.4/32",
+      "default_originate": false,
+      "interfaces": [
+        {
+          "name": "eth1",
+          "ipv4": "10.0.34.1/31"
+        },
+        {
+          "name": "eth2",
+          "ipv4": "10.0.14.1/31"
+        },
+        {
+          "name": "lo",
+          "ipv4": "10.255.0.4/32"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "a": {
+        "node": "r1",
+        "interface": "eth1"
+      },
+      "b": {
+        "node": "r2",
+        "interface": "eth1"
+      }
+    },
+    {
+      "a": {
+        "node": "r1",
+        "interface": "eth2"
+      },
+      "b": {
+        "node": "r4",
+        "interface": "eth2"
+      }
+    },
+    {
+      "a": {
+        "node": "r2",
+        "interface": "eth2"
+      },
+      "b": {
+        "node": "r3",
+        "interface": "eth1"
+      }
+    },
+    {
+      "a": {
+        "node": "r3",
+        "interface": "eth2"
+      },
+      "b": {
+        "node": "r4",
+        "interface": "eth1"
+      }
+    }
+  ],
+  "bgp_sessions": [
+    {
+      "name": "r1-r2",
+      "node": "r1",
+      "local_ip": "10.0.12.0",
+      "local_asn": 65001,
+      "remote_ip": "10.0.12.1",
+      "remote_asn": 65002,
+      "remote_node": "r2"
+    },
+    {
+      "name": "r1-r4",
+      "node": "r1",
+      "local_ip": "10.0.14.0",
+      "local_asn": 65001,
+      "remote_ip": "10.0.14.1",
+      "remote_asn": 65004,
+      "remote_node": "r4"
+    },
+    {
+      "name": "r2-r1",
+      "node": "r2",
+      "local_ip": "10.0.12.1",
+      "local_asn": 65002,
+      "remote_ip": "10.0.12.0",
+      "remote_asn": 65001,
+      "remote_node": "r1"
+    },
+    {
+      "name": "r2-r3",
+      "node": "r2",
+      "local_ip": "10.0.23.0",
+      "local_asn": 65002,
+      "remote_ip": "10.0.23.1",
+      "remote_asn": 65003,
+      "remote_node": "r3"
+    },
+    {
+      "name": "r3-r2",
+      "node": "r3",
+      "local_ip": "10.0.23.1",
+      "local_asn": 65003,
+      "remote_ip": "10.0.23.0",
+      "remote_asn": 65002,
+      "remote_node": "r2"
+    },
+    {
+      "name": "r3-r4",
+      "node": "r3",
+      "local_ip": "10.0.34.0",
+      "local_asn": 65003,
+      "remote_ip": "10.0.34.1",
+      "remote_asn": 65004,
+      "remote_node": "r4"
+    },
+    {
+      "name": "r4-r1",
+      "node": "r4",
+      "local_ip": "10.0.14.1",
+      "local_asn": 65004,
+      "remote_ip": "10.0.14.0",
+      "remote_asn": 65001,
+      "remote_node": "r1"
+    },
+    {
+      "name": "r4-r3",
+      "node": "r4",
+      "local_ip": "10.0.34.1",
+      "local_asn": 65004,
+      "remote_ip": "10.0.34.0",
+      "remote_asn": 65003,
+      "remote_node": "r3"
+    }
+  ]
+}

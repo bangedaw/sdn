@@ -1,0 +1,44 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "twinci"
+version = "0.1.0"
+description = "NetBox-to-Containerlab CI: shared Phase 0 foundation"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "pydantic>=2.10,<3",
+  "pydantic-settings>=2.7,<3",
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.34,<1",
+  "pynetbox==7.8.0",
+  "jinja2>=3.1.6,<4",
+  "pyyaml>=6.0.2,<7",
+  "psutil>=7,<8",
+]
+
+[dependency-groups]
+dev = ["ruff==0.8.6", "pytest>=8.3,<9", "httpx>=0.28,<0.29"]
+analysis = ["pandas>=2.2,<3", "matplotlib>=3.10,<4", "jupyterlab>=4.3,<5"]
+baseline = ["ansible-core>=2.18,<2.19; sys_platform != 'win32'"]
+
+[tool.uv]
+required-version = ">=0.9.10"
+default-groups = ["dev"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/twinci"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+addopts = "-ra --strict-markers"
+markers = ["twin: requires a running Linux FRR lab; never part of basic CI"]
