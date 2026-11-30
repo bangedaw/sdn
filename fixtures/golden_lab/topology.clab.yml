@@ -1,0 +1,47 @@
+# Hand-written P1 reference. FRR_IMAGE must be exported and verified locally.
+name: twin-golden
+
+topology:
+  defaults:
+    kind: linux
+    image: ${FRR_IMAGE}
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv4.conf.all.rp_filter: "0"
+      net.ipv4.conf.default.rp_filter: "0"
+    labels:
+      twinci.fixture: golden
+  nodes:
+    r1:
+      labels:
+        twinci.node: r1
+      binds:
+        - configs/r1/frr.conf:/etc/frr/frr.conf:ro
+        - configs/r1/daemons:/etc/frr/daemons:ro
+        - configs/r1/vtysh.conf:/etc/frr/vtysh.conf:ro
+    r2:
+      labels:
+        twinci.node: r2
+      binds:
+        - configs/r2/frr.conf:/etc/frr/frr.conf:ro
+        - configs/r2/daemons:/etc/frr/daemons:ro
+        - configs/r2/vtysh.conf:/etc/frr/vtysh.conf:ro
+    r3:
+      labels:
+        twinci.node: r3
+      binds:
+        - configs/r3/frr.conf:/etc/frr/frr.conf:ro
+        - configs/r3/daemons:/etc/frr/daemons:ro
+        - configs/r3/vtysh.conf:/etc/frr/vtysh.conf:ro
+    r4:
+      labels:
+        twinci.node: r4
+      binds:
+        - configs/r4/frr.conf:/etc/frr/frr.conf:ro
+        - configs/r4/daemons:/etc/frr/daemons:ro
+        - configs/r4/vtysh.conf:/etc/frr/vtysh.conf:ro
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r4:eth2"]
+    - endpoints: ["r2:eth2", "r3:eth1"]
+    - endpoints: ["r3:eth2", "r4:eth1"]

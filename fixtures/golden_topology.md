@@ -4,7 +4,8 @@ Ring: `r1 — r2 — r3 — r4 — r1`. Delapan sesi eBGP, satu per arah link.
 Sumber nilai: [C1 dokumen desain](../docs/pembagian-tugas-netbox-containerlab-ci.md#c1-konvensi-data-di-netbox).
 Fixture dibuat tangan, bukan hasil fetch NetBox atau eksekusi FRR.
 Timestamp `fetched_at` adalah waktu referensi tetap, bukan bukti pengambilan API.
-Golden lab nyata dan pembuktian konvergensi tetap tugas P1 (ponso).
+Konfigurasi manual tersedia di [golden_lab/](golden_lab/README.md).
+Pembuktian konvergensi nyata tetap tugas P1 (ponso), belum dinyatakan lulus.
 
 | Device | Site | ASN | Loopback | default_originate |
 |---|---|---|---|---|
