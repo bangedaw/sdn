@@ -2,4 +2,5 @@
 *.sh text eol=lf
 *.clab.yml text eol=lf
 *.conf text eol=lf
+*.j2 text eol=lf
 **/daemons text eol=lf

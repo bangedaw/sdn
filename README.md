@@ -14,7 +14,10 @@ bootstrap, seed/reset golden topology, dan rekaman API nyata; lihat
 [NetBox bootstrap dan golden state (E2)](#netbox-bootstrap-dan-golden-state-e2).
 E3 menyediakan `NetBoxTopologyFetcher` (NetBox ke IR); lihat
 [Fetcher NetBox ke IR (E3)](#fetcher-netbox-ke-ir-e3).
-Renderer, orchestrator, probe, validator,
+P2 menyediakan `JinjaLabRenderer`, empat template paket, serta pemetaan interface
+C1 tanpa koneksi NetBox/lab. Perbandingan kandidat golden dan topologi enam node
+diuji secara statis; pembuktian startup FRR tersedia sebagai test Linux opt-in.
+Orchestrator, probe, validator,
 reporter, sampler, baseline, dan eksperimen **belum diimplementasikan**.
 
 Acuan tunggal: [pembagian tugas dan desain C1–C12](docs/pembagian-tugas-netbox-containerlab-ci.md).
@@ -109,7 +112,7 @@ terverifikasi; `FRR_IMAGE` sengaja kosong sampai P1.
 | `runs/` | Artefak lokal, diabaikan Git |
 
 Package yang belum diimplementasikan hanya berisi keterangan kepemilikan;
-manager lab P3 sudah mempunyai implementasi nyata. Golden IR adalah data sintetis
+manager lab P3 dan renderer P2 sudah mempunyai implementasi nyata. Golden IR adalah data sintetis
 sesuai C1, bukan rekaman API/FRR. Golden lab manual sudah ditulis; pembuktian
 runtime tetap diperlukan pada P1.
 
@@ -120,7 +123,8 @@ runtime tetap diperlukan pada P1.
 - **edo:** E1, E2, E3, dan E5 sudah tersedia. Berikutnya E4 reporter, lalu E6
   Event Rule + rekaman payload webhook nyata.
 - **ponso:** jalankan panduan P1 untuk membuktikan golden lab manual, delapan peer
-  Established dan cleanup; uji lifecycle P3 sesuai panduan tests/twin. P2 menunggu target P1;
+  Established dan cleanup; uji lifecycle P3 dan startup hasil renderer P2 sesuai
+  panduan tests/twin. Target golden P2 masih menunggu bukti runtime P1;
   P4 bisa memakai fake dan wajib menguji cleanup setelah reporter/deploy gagal.
 - **manu:** M4 sampler/writer bisa mulai dari kontrak metrik, M1 parser/probe
   dari Protocol; output FRR nyata menunggu P1. M2/M3 bergantung M1. Jangan
@@ -140,7 +144,7 @@ schema. Aturan ini baru rekomendasi; branch protection tidak diubah.
 ## Hasil pemeriksaan setup
 
 Pemeriksaan terbaru memakai `.venv` proyek: Python 3.12.4, pytest 8.4.2 dan
-Ruff 0.8.6. Hasil terbaru: **82 unit test lulus** dengan direktori sementara/cache unik,
+Ruff 0.8.6. Hasil terbaru: **190 unit test lulus** dengan direktori sementara/cache unik,
 `ruff check .`, `ruff format --check .`, dan `uv lock --check --offline` lulus.
 Pemeriksaan awal memakai paket global; kegagalan jaringan saat membuat lockfile
 dan cache pytest Windows sudah memiliki langkah penyelesaian di atas.
@@ -149,6 +153,53 @@ Enam test tambahan memeriksa wiring, bind mount, serta konfigurasi manual
 terhadap golden IR; ini pemeriksaan statis, bukan pembuktian FRR berjalan.
 Tambahan 50 kasus P3 menguji lifecycle dengan respons CLI sintetis dan kegagalan
 proses. Test lifecycle nyata berstatus skipped di Windows; tidak dihitung lulus.
+P2 menambahkan 32 kasus unit test renderer; test Linux hasil render juga di luar
+CI dasar. Satu warning deprecation FastAPI/Starlette pada test ingress masih
+terlihat. Build distribusi offline belum bisa dijalankan karena hatchling tidak
+tersedia di cache; pengemasan wheel masih perlu dicek pada lingkungan berjaringan.
+
+## Renderer IR ke lab (P2)
+
+```python
+import os
+from pathlib import Path
+from uuid import uuid4
+
+from twinci.models.ir import Topology
+from twinci.synth.renderer import JinjaLabRenderer
+
+topo = Topology.model_validate_json(Path("fixtures/golden_ir.json").read_text(encoding="utf-8"))
+run_id = uuid4().hex
+renderer = JinjaLabRenderer(frr_image=os.environ["FRR_IMAGE"])
+bundle = renderer.render(topo, Path("runs") / run_id / "lab", f"twin-{run_id}")
+print(bundle.model_dump_json(indent=2))
+```
+
+FRR_IMAGE harus tag eksplisit selain latest atau digest sha256 aktual yang sudah
+diverifikasi sesuai P1; renderer tidak menghubungi registry. Image ditulis literal
+di YAML, sehingga deploy hasil render tidak memerlukan substitusi FRR_IMAGE.
+Hasil berupa topology.clab.yml dan frr.conf/daemons/vtysh.conf per node, yang dapat
+langsung diberikan ke ContainerlabManager. Render sendiri tidak menjalankan lab.
+
+Template di `src/twinci/synth/templates/` dimuat melalui PackageLoader dengan
+StrictUndefined. Output memakai UTF-8/LF, urutan kanonik C2 dan tanpa timestamp
+dinamis. Interface lo ditulis terlebih dahulu di FRR agar sesuai acuan manual;
+interface data berikutnya mengikuti urutan leksikografis. eth0 dilarang, nama
+ethN tidak diganti otomatis, dan lo tidak boleh menjadi endpoint link.
+
+Semua template diselesaikan di memori sebelum membuat file. Direktori output
+harus baru, termasuk direktori kosong yang sudah ada akan ditolak. Jika I/O gagal
+di tengah penulisan, RenderError dilempar tanpa LabBundle; file parsial dibiarkan
+untuk diagnosis. Jangan deploy direktori parsial; pakai direktori run baru saat
+mengulang. Renderer tidak menghapus atau menimpa pekerjaan sebelumnya.
+
+Local IP sesi diterapkan melalui update-source; salah remote ASN, duplikat IP,
+serta default originate yang dimatikan tetap masuk konfigurasi. Ekspektasi
+validasi independen tidak digunakan renderer untuk memperbaiki konfigurasi.
+Perbandingan YAML terhadap golden hanya menormalkan nama lab, image dari shell
+menjadi literal, dan label fixture menjadi label sumber rendered; konfigurasi
+router, daemon, serta vtysh dibandingkan byte per byte. Pelengkap dan status
+review tercatat di bagian 12.10 dokumen desain.
 
 ## Containerlab manager (P3)
 

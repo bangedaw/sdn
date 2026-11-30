@@ -540,6 +540,13 @@ Aturan `topology.clab.yml`:
 
 Renderer dianggap benar jika `render(golden_ir)` menghasilkan file yang sama dengan `fixtures/golden_lab/` (kecuali `name`).
 
+**Pelengkap implementasi P2 (draf review):** perbandingan YAML dilakukan secara
+struktural dengan normalisasi terbatas pada name, image shell menjadi literal
+settings, serta label penanda fixture menjadi sumber rendered. Semua field
+wiring/sysctl/bind tetap dibandingkan; konfigurasi FRR/daemon/vtysh harus identik
+byte per byte. Kandidat manual dilengkapi update-source eksplisit dari local_ip
+sesi (lihat 12.10); belum dianggap acuan yang terbukti berjalan sampai P1 lulus.
+
 ### C5. Hasil probe
 
 ```python
@@ -1667,6 +1674,56 @@ Kecocokan format dan operasi nyata pada target 0.79.0 **belum diverifikasi**.
 Catat output/versi aktual pada pengujian Linux; format tak dikenal ditolak,
 bukan dianggap deploy/cleanup sukses. P3 belum memenuhi DoD runtime sebelum
 deploy–destroy golden lab dan pemeriksaan sisa resource benar-benar dibuktikan.
+
+### 12.10 Implementasi P2 — renderer Jinja2 dan pemetaan interface
+
+Branch yang dituju `feat/renderer`. JinjaLabRenderer(frr_image, naming=None)
+mengimplementasikan render(topo, out_dir, lab_name) -> LabBundle tanpa mengubah
+signature/model bersama. Tidak mengimplementasikan P4/P5 atau modul edo/manu.
+
+**Keputusan pelengkap untuk review:**
+
+- Template dimuat dari paket twinci.synth/templates dengan Jinja2 PackageLoader,
+  StrictUndefined dan output UTF-8/LF. Tidak ada nilai waktu acak dalam output.
+  Render memakai snapshot IR yang direvalidasi dan diurutkan C2; objek caller
+  tidak dimutasi. FRR menulis lo terlebih dahulu, lalu interface data berurutan
+  leksikografis; urutan penyimpanan IR sendiri tetap sesuai C2.
+- InterfaceNameMapper.validate menerima lo/ethN sesuai C1, dengan batas panjang
+  nama Linux 15 karakter. to_clab hanya menerima ethN, memakai pemetaan identitas,
+  dan menolak lo/eth0/alias vendor. Tidak mengganti nama diam-diam.
+- Image harus eksplisit dengan tag non-latest atau digest sha256. Karakter
+  interpolasi/sisipan YAML ditolak dan image ditulis sebagai scalar terkutip.
+  Ini validasi input, bukan bukti image ada atau mendukung arsitektur host.
+- Local IP pada BgpSession diterapkan melalui neighbor update-source, supaya
+  konfigurasi tidak mengabaikan sumber sesi yang salah. Golden/smoke manual
+  dilengkapi baris ini secara eksplisit tanpa mengubah IP/ASN/sesi. Perubahan
+  kandidat referensi ini memerlukan review dan pembuktian ulang P1; bukan
+  pembekuan kontrak atau pembuatan bukti FRR dari template.
+- Originator, ASN, loopback, interface, link dan sesi mengikuti IR kandidat,
+  termasuk enam node, perubahan valid dan fault logis. Renderer tidak memakai
+  ValidationExpectations untuk menyisipkan default route yang hilang (CR16).
+- File lab dihasilkan pada direktori run baru. Seluruh template dirender ke
+  memori terlebih dahulu; output eksisting, termasuk yang kosong/symlink,
+  ditolak. Error model/template/filesystem menghasilkan RenderError. Kegagalan
+  I/O meninggalkan berkas parsial untuk diagnosis dan tidak mengembalikan
+  LabBundle. Caller harus memakai run directory baru saat mengulang, dan hanya
+  meneruskan bundle yang berhasil dikembalikan ke manager.
+- Label fixture golden dipertahankan hanya pada referensi manual. Hasil render
+  memakai twinci.source=rendered dan twinci.node per node agar pengumpulan bukti
+  manual golden tidak keliru memilih lab hasil pipeline. Label Containerlab
+  resmi untuk manager P3 tetap dibuat oleh runtime.
+
+Unit test membandingkan FRR/daemon/vtysh byte per byte dengan kandidat manual,
+serta seluruh YAML setelah tiga normalisasi terbatas pada C4. Tersedia test
+startup hasil render Linux opt-in di tests/twin/test_renderer.py. Startup FRR,
+konvergensi dan routing nyata **belum diverifikasi**; P1 belum mempunyai bukti
+runtime, sehingga P2 belum dinyatakan memenuhi DoD integrasi lab.
+
+Build distribusi offline dicoba tetapi tidak dapat me-resolve hatchling karena
+cache belum berisi build backend. Paket wheel/template perlu diverifikasi
+dengan uv build pada lingkungan berjaringan; jangan mengklaim build lulus.
+Rujukan: [Jinja API](https://jinja.palletsprojects.com/en/stable/api/) dan
+[environment topologi Containerlab](https://containerlab.dev/manual/topo-def-file/#environment-variables).
 
 ## Referensi
 
