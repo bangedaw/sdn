@@ -1,0 +1,18 @@
+services:
+  netbox:
+    image: twinci/netbox:v4.6-5.0.2-bgp0.19.0
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile-Plugins
+    ports:
+      - "${NETBOX_PORT:-8000}:8080"
+    environment:
+      GRANIAN_WORKERS: "2"
+    healthcheck:
+      start_period: 600s
+  netbox-worker:
+    image: twinci/netbox:v4.6-5.0.2-bgp0.19.0
+    pull_policy: never
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

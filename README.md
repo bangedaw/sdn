@@ -68,8 +68,10 @@ membuat lokasi baru, termasuk saat berpindah antara terminal pengguna dan agen.
 
 ## Infrastruktur terpisah
 
-Belum ada instalasi sistem, layanan, image pull, atau lab yang dijalankan.
-Panduan persiapan dan pembuktian P1 ada di
+Stack NetBox E1 sudah berjalan di mesin edo (Arch Linux native): NetBox
+**4.6.10**, netbox-docker **5.0.2**, netbox-bgp **0.19.0**, dengan digest image dan
+bukti verifikasi di [deploy/netbox](deploy/netbox/README.md). Lab Containerlab
+belum dijalankan. Panduan persiapan dan pembuktian P1 ada di
 [golden lab](fixtures/golden_lab/README.md), termasuk smoke test T0.4,
 deploy, pemeriksaan delapan peer, 12 ping loopback, cleanup, dan pengulangan.
 Rekomendasi awal: Ubuntu 24.04 LTS WSL2 dengan Docker Engine native dan
@@ -78,7 +80,7 @@ Sesi agen mendapat Access denied saat mengakses WSL dan Docker.
 Rencana kombinasi NetBox **4.6.x**, netbox-docker **5.0.2**, netbox-bgp **0.19.0**,
 dan pynetbox **7.8.0** didukung tabel kompatibilitas upstream; sumber dan batas
 verifikasi ada di [bagian 12 desain](docs/pembagian-tugas-netbox-containerlab-ci.md#12-pelengkap-fase-0--draf-untuk-review).
-Patch/tag/digest NetBox dan Containerlab belum dikunci. Rilis FRR **10.7.1**
+Patch dan digest NetBox sudah dikunci pada E1; versi Containerlab belum dikunci. Rilis FRR **10.7.1**
 tercantum upstream, tetapi ketersediaan tag/digest image dan operasinya belum
 terverifikasi; `FRR_IMAGE` sengaja kosong sampai P1.
 
