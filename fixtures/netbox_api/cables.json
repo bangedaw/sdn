@@ -1,0 +1,326 @@
+[
+  {
+    "id": 1,
+    "url": "http://localhost:8000/api/dcim/cables/1/",
+    "display_url": "http://localhost:8000/dcim/cables/1/",
+    "display": "#1",
+    "type": null,
+    "a_terminations": [
+      {
+        "object_type": "dcim.interface",
+        "object_id": 1,
+        "object": {
+          "id": 1,
+          "url": "http://localhost:8000/api/dcim/interfaces/1/",
+          "display": "eth1",
+          "device": {
+            "id": 1,
+            "url": "http://localhost:8000/api/dcim/devices/1/",
+            "display": "r1",
+            "name": "r1",
+            "description": ""
+          },
+          "name": "eth1",
+          "description": "",
+          "cable": {
+            "id": 1,
+            "url": "http://localhost:8000/api/dcim/cables/1/",
+            "display": "#1",
+            "label": "",
+            "description": ""
+          },
+          "_occupied": true
+        }
+      }
+    ],
+    "b_terminations": [
+      {
+        "object_type": "dcim.interface",
+        "object_id": 4,
+        "object": {
+          "id": 4,
+          "url": "http://localhost:8000/api/dcim/interfaces/4/",
+          "display": "eth1",
+          "device": {
+            "id": 2,
+            "url": "http://localhost:8000/api/dcim/devices/2/",
+            "display": "r2",
+            "name": "r2",
+            "description": ""
+          },
+          "name": "eth1",
+          "description": "",
+          "cable": {
+            "id": 1,
+            "url": "http://localhost:8000/api/dcim/cables/1/",
+            "display": "#1",
+            "label": "",
+            "description": ""
+          },
+          "_occupied": true
+        }
+      }
+    ],
+    "status": {
+      "value": "connected",
+      "label": "Connected"
+    },
+    "profile": null,
+    "tenant": null,
+    "bundle": null,
+    "label": "",
+    "color": "",
+    "length": null,
+    "length_unit": null,
+    "description": "",
+    "owner": null,
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:07.625148Z",
+    "last_updated": "2026-11-30T20:39:07.667136Z"
+  },
+  {
+    "id": 3,
+    "url": "http://localhost:8000/api/dcim/cables/3/",
+    "display_url": "http://localhost:8000/dcim/cables/3/",
+    "display": "#3",
+    "type": null,
+    "a_terminations": [
+      {
+        "object_type": "dcim.interface",
+        "object_id": 5,
+        "object": {
+          "id": 5,
+          "url": "http://localhost:8000/api/dcim/interfaces/5/",
+          "display": "eth2",
+          "device": {
+            "id": 2,
+            "url": "http://localhost:8000/api/dcim/devices/2/",
+            "display": "r2",
+            "name": "r2",
+            "description": ""
+          },
+          "name": "eth2",
+          "description": "",
+          "cable": {
+            "id": 3,
+            "url": "http://localhost:8000/api/dcim/cables/3/",
+            "display": "#3",
+            "label": "",
+            "description": ""
+          },
+          "_occupied": true
+        }
+      }
+    ],
+    "b_terminations": [
+      {
+        "object_type": "dcim.interface",
+        "object_id": 7,
+        "object": {
+          "id": 7,
+          "url": "http://localhost:8000/api/dcim/interfaces/7/",
+          "display": "eth1",
+          "device": {
+            "id": 3,
+            "url": "http://localhost:8000/api/dcim/devices/3/",
+            "display": "r3",
+            "name": "r3",
+            "description": ""
+          },
+          "name": "eth1",
+          "description": "",
+          "cable": {
+            "id": 3,
+            "url": "http://localhost:8000/api/dcim/cables/3/",
+            "display": "#3",
+            "label": "",
+            "description": ""
+          },
+          "_occupied": true
+        }
+      }
+    ],
+    "status": {
+      "value": "connected",
+      "label": "Connected"
+    },
+    "profile": null,
+    "tenant": null,
+    "bundle": null,
+    "label": "",
+    "color": "",
+    "length": null,
+    "length_unit": null,
+    "description": "",
+    "owner": null,
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:07.820533Z",
+    "last_updated": "2026-11-30T20:39:07.861629Z"
+  },
+  {
+    "id": 4,
+    "url": "http://localhost:8000/api/dcim/cables/4/",
+    "display_url": "http://localhost:8000/dcim/cables/4/",
+    "display": "#4",
+    "type": null,
+    "a_terminations": [
+      {
+        "object_type": "dcim.interface",
+        "object_id": 8,
+        "object": {
+          "id": 8,
+          "url": "http://localhost:8000/api/dcim/interfaces/8/",
+          "display": "eth2",
+          "device": {
+            "id": 3,
+            "url": "http://localhost:8000/api/dcim/devices/3/",
+            "display": "r3",
+            "name": "r3",
+            "description": ""
+          },
+          "name": "eth2",
+          "description": "",
+          "cable": {
+            "id": 4,
+            "url": "http://localhost:8000/api/dcim/cables/4/",
+            "display": "#4",
+            "label": "",
+            "description": ""
+          },
+          "_occupied": true
+        }
+      }
+    ],
+    "b_terminations": [
+      {
+        "object_type": "dcim.interface",
+        "object_id": 10,
+        "object": {
+          "id": 10,
+          "url": "http://localhost:8000/api/dcim/interfaces/10/",
+          "display": "eth1",
+          "device": {
+            "id": 4,
+            "url": "http://localhost:8000/api/dcim/devices/4/",
+            "display": "r4",
+            "name": "r4",
+            "description": ""
+          },
+          "name": "eth1",
+          "description": "",
+          "cable": {
+            "id": 4,
+            "url": "http://localhost:8000/api/dcim/cables/4/",
+            "display": "#4",
+            "label": "",
+            "description": ""
+          },
+          "_occupied": true
+        }
+      }
+    ],
+    "status": {
+      "value": "connected",
+      "label": "Connected"
+    },
+    "profile": null,
+    "tenant": null,
+    "bundle": null,
+    "label": "",
+    "color": "",
+    "length": null,
+    "length_unit": null,
+    "description": "",
+    "owner": null,
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:07.919893Z",
+    "last_updated": "2026-11-30T20:39:07.957568Z"
+  },
+  {
+    "id": 6,
+    "url": "http://localhost:8000/api/dcim/cables/6/",
+    "display_url": "http://localhost:8000/dcim/cables/6/",
+    "display": "#6",
+    "type": null,
+    "a_terminations": [
+      {
+        "object_type": "dcim.interface",
+        "object_id": 2,
+        "object": {
+          "id": 2,
+          "url": "http://localhost:8000/api/dcim/interfaces/2/",
+          "display": "eth2",
+          "device": {
+            "id": 1,
+            "url": "http://localhost:8000/api/dcim/devices/1/",
+            "display": "r1",
+            "name": "r1",
+            "description": ""
+          },
+          "name": "eth2",
+          "description": "",
+          "cable": {
+            "id": 6,
+            "url": "http://localhost:8000/api/dcim/cables/6/",
+            "display": "#6",
+            "label": "",
+            "description": ""
+          },
+          "_occupied": true
+        }
+      }
+    ],
+    "b_terminations": [
+      {
+        "object_type": "dcim.interface",
+        "object_id": 11,
+        "object": {
+          "id": 11,
+          "url": "http://localhost:8000/api/dcim/interfaces/11/",
+          "display": "eth2",
+          "device": {
+            "id": 4,
+            "url": "http://localhost:8000/api/dcim/devices/4/",
+            "display": "r4",
+            "name": "r4",
+            "description": ""
+          },
+          "name": "eth2",
+          "description": "",
+          "cable": {
+            "id": 6,
+            "url": "http://localhost:8000/api/dcim/cables/6/",
+            "display": "#6",
+            "label": "",
+            "description": ""
+          },
+          "_occupied": true
+        }
+      }
+    ],
+    "status": {
+      "value": "connected",
+      "label": "Connected"
+    },
+    "profile": null,
+    "tenant": null,
+    "bundle": null,
+    "label": "",
+    "color": "",
+    "length": null,
+    "length_unit": null,
+    "description": "",
+    "owner": null,
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:36.848687Z",
+    "last_updated": "2026-11-30T20:39:36.896581Z"
+  }
+]

@@ -8,7 +8,7 @@ override dari direktori ini.
 | File | Isi |
 |---|---|
 | `setup.sh` | Clone netbox-docker pada `NETBOX_DOCKER_REF` (default `5.0.2`), tolak checkout tag lain, salin override. Aman dijalankan ulang |
-| `docker-compose.override.yml` | Image plugin lokal, port `8000`, `GRANIAN_WORKERS=2`, `start_period` 600 detik, `extra_hosts` pada `netbox-worker` |
+| `docker-compose.override.yml` | Image plugin lokal, port `8000`, `GRANIAN_WORKERS=2`, `start_period` 600 detik, `ENFORCE_GLOBAL_UNIQUE=false`, `extra_hosts` pada `netbox-worker` |
 | `Dockerfile-Plugins` | Base `netboxcommunity/netbox:v4.6-5.0.2`, pasang plugin lewat `uv pip`, `collectstatic` |
 | `plugin_requirements.txt` | `netbox-bgp==0.19.0` |
 | `configuration/plugins.py` | `PLUGINS = ["netbox_bgp"]` |
@@ -57,10 +57,10 @@ Menghentikan stack: `docker compose down`. Menghapus seluruh data NetBox:
 | Plugin | `settings.PLUGINS == ["netbox_bgp"]`, 41 migrasi `netbox_bgp` diterapkan, `/api/plugins/bgp/` membalas 403 tanpa token |
 | Object type BGP session | `netbox_bgp.bgpsession`, sama dengan cakupan webhook E5 |
 | Webhook ke host | Dari `netbox-worker`, `host.docker.internal` = `172.17.0.1`; `http://host.docker.internal:8001/` membalas 200 dari listener di host `0.0.0.0:8001` |
-| `ENFORCE_GLOBAL_UNIQUE` | Masih `True` (default); keputusan tim bagian 11 no. 2 belum diambil |
+| `ENFORCE_GLOBAL_UNIQUE` | `False` di `netbox` dan `netbox-worker` (diset lewat environment override, keputusan bagian 11 no. 2) |
 
 `docker compose exec netbox ... manage.py` mencetak `FutureWarning` bahwa
 `LOGIN_REQUIRED` deprecated; ini berasal dari konfigurasi upstream netbox-docker.
 
-Catatan: payload webhook nyata, nama field API BGP session, dan token v2 untuk
-`twin-ci`/`operator` dibuktikan pada E2 dan E6.
+Nama field API BGP session dan token v2 untuk `twin-ci`/`operator` dibuktikan
+pada E2 (lihat README utama). Payload webhook nyata dibuktikan pada E6.
