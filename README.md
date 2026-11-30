@@ -12,7 +12,9 @@ E5 menyediakan webhook ingress FastAPI dan `JobQueue` satu worker; lihat bagian
 [Webhook ingress (E5)](#webhook-ingress-e5). E1/E2 menyediakan stack NetBox,
 bootstrap, seed/reset golden topology, dan rekaman API nyata; lihat
 [NetBox bootstrap dan golden state (E2)](#netbox-bootstrap-dan-golden-state-e2).
-Fetcher, renderer, orchestrator, probe, validator,
+E3 menyediakan `NetBoxTopologyFetcher` (NetBox ke IR); lihat
+[Fetcher NetBox ke IR (E3)](#fetcher-netbox-ke-ir-e3).
+Renderer, orchestrator, probe, validator,
 reporter, sampler, baseline, dan eksperimen **belum diimplementasikan**.
 
 Acuan tunggal: [pembagian tugas dan desain C1–C12](docs/pembagian-tugas-netbox-containerlab-ci.md).
@@ -115,8 +117,8 @@ runtime tetap diperlukan pada P1.
 
 - **Bersama:** review perubahan kontrak schema 1.1 dan lockfile; jalankan
   `uv sync --locked --group dev` pada checkout setiap anggota, lalu pemeriksaan CI.
-- **edo:** E1, E2, dan E5 sudah tersedia. Berikutnya E3 fetcher dari
-  `fixtures/netbox_api/`, E4 reporter, lalu E6 Event Rule + rekaman payload webhook nyata.
+- **edo:** E1, E2, E3, dan E5 sudah tersedia. Berikutnya E4 reporter, lalu E6
+  Event Rule + rekaman payload webhook nyata.
 - **ponso:** jalankan panduan P1 untuk membuktikan golden lab manual, delapan peer
   Established dan cleanup; uji lifecycle P3 sesuai panduan tests/twin. P2 menunggu target P1;
   P4 bisa memakai fake dan wajib menguji cleanup setelah reporter/deploy gagal.
@@ -261,3 +263,44 @@ dari `deploy/netbox/netbox-docker`.
 
 ASN yang dibuat skenario (misalnya 65099 pada CR07) berada di luar cakupan twin dan
 tidak dihapus reset; objek itu tidak memengaruhi fetch.
+
+## Fetcher NetBox ke IR (E3)
+
+Implementasi: `src/twinci/netbox/client.py` (`NetBoxClient`) dan
+`src/twinci/netbox/fetcher.py` (`NetBoxTopologyFetcher`, memenuhi `TopologySource`).
+
+```python
+from twinci.config import Settings
+from twinci.netbox.client import NetBoxClient
+from twinci.netbox.fetcher import NetBoxTopologyFetcher
+
+settings = Settings()
+topology = NetBoxTopologyFetcher(
+    NetBoxClient.from_settings(settings), settings.twin_scope_tag
+).fetch()
+```
+
+Lima query `NetBoxClient` sama dengan `fixtures/netbox_api/manifest.json`: device
+bertag cakupan dan berstatus active, lalu interface, IP, kabel, dan sesi BGP
+dengan filter `device_id` device tersebut.
+
+| Masukan dari NetBox | Perlakuan |
+|---|---|
+| Role bukan `router`, platform bukan `frr`, atau tanpa site | `DataContractError` |
+| Nama interface di luar `lo`/`ethN`, termasuk `eth0` | `DataContractError` |
+| `lo` tanpa IP, atau IP loopback bukan `/32` | `DataContractError` |
+| Lebih dari satu IPv4 pada satu interface | `DataContractError` |
+| `local_as` berbeda antar sesi satu device, atau device tanpa sesi aktif | `DataContractError` (ASN node diturunkan dari `local_as`) |
+| Kabel ke interface di luar cakupan atau bukan satu terminasi per sisi | `DataContractError` |
+| Payload tak terduga (field hilang) | `DataContractError` |
+| IP duplikat, remote ASN salah, default originate hilang | Diteruskan ke IR untuk diuji twin |
+| Sesi berstatus selain `active` | Diabaikan |
+| IPv6 dan IP yang tidak terpasang di interface cakupan | Diabaikan |
+| Sesi tanpa nama | Diberi nama `<node>-<remote_ip>` |
+| `remote_node` | Dari FK `remote_address` ke pemilik IP, sehingga tetap tepat saat IP duplikat |
+
+Verifikasi: unit test mengubah rekaman API nyata menjadi IR yang sama persis dengan
+`fixtures/golden_ir.json`, termasuk saat urutan respons API dibalik. Terhadap NetBox
+4.6.10 yang menyala, fetch golden state menghasilkan IR yang sama (sekitar 0,4 detik);
+CR07 diteruskan dengan remote ASN 65099, sedangkan CR13 ditolak sebagai
+`DataContractError` sesuai C2.
