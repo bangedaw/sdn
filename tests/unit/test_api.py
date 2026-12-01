@@ -56,7 +56,7 @@ def test_valid_event_is_accepted(client, queue):
     assert payload["accepted"] is True
     assert payload["coalesced"] is False
     run = queue.get(payload["run_id"])
-    assert run.trigger[0].request_id == "6a1f0c52-4c1e-4f7e-9f64-0b7c1d3e2a10"
+    assert run.trigger[0].request_id == "ab5afe6e-cda9-40f4-a277-7af03af320b6"
     assert run.expectations.profile_id == "twin-default-required"
 
 
@@ -151,3 +151,20 @@ def test_list_runs_filters_and_requires_aware_time(client):
 
 def test_unknown_run_is_not_found(client):
     assert client.get("/runs/nope").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("name", "event", "object_type"),
+    [
+        ("interface_created.json", "created", "dcim.interface"),
+        ("interface_deleted.json", "deleted", "dcim.interface"),
+        ("bgpsession_updated.json", "updated", "netbox_bgp.bgpsession"),
+    ],
+)
+def test_recorded_operator_changes_are_accepted(client, queue, name, event, object_type):
+    raw = body(name)
+    response = client.post("/webhook/netbox", content=raw, headers=headers(raw))
+    assert response.status_code == 202
+    trigger = queue.get(response.json()["run_id"]).trigger[0]
+    assert (trigger.event, trigger.object_type, trigger.user) == (event, object_type, "operator")
+    assert trigger.object_id == json.loads(raw)["data"]["id"]

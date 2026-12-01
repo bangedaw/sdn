@@ -1,23 +1,101 @@
 {
   "event": "updated",
-  "timestamp": "2026-12-01T03:15:00.120000+00:00",
+  "timestamp": "2026-12-01T10:46:26.940101+00:00",
   "object_type": "ipam.ipaddress",
   "username": "operator",
-  "request_id": "6a1f0c52-4c1e-4f7e-9f64-0b7c1d3e2a10",
+  "request_id": "ab5afe6e-cda9-40f4-a277-7af03af320b6",
   "data": {
-    "id": 17,
-    "url": "/api/ipam/ip-addresses/17/",
-    "display": "10.0.12.1/31",
-    "address": "10.0.12.1/31"
+    "id": 1,
+    "url": "/api/ipam/ip-addresses/1/",
+    "display_url": "/ipam/ip-addresses/1/",
+    "display": "10.0.12.0/31",
+    "family": {
+      "value": 4,
+      "label": "IPv4"
+    },
+    "address": "10.0.12.0/31",
+    "vrf": null,
+    "tenant": null,
+    "status": {
+      "value": "active",
+      "label": "Active"
+    },
+    "role": null,
+    "assigned_object_type": "dcim.interface",
+    "assigned_object_id": 1,
+    "assigned_object": {
+      "id": 1,
+      "url": "/api/dcim/interfaces/1/",
+      "display": "eth1",
+      "device": {
+        "id": 1,
+        "url": "/api/dcim/devices/1/",
+        "display": "r1",
+        "name": "r1",
+        "description": ""
+      },
+      "name": "eth1",
+      "description": "",
+      "cable": {
+        "id": 1,
+        "url": "/api/dcim/cables/1/",
+        "display": "#1",
+        "label": "",
+        "description": ""
+      },
+      "_occupied": true
+    },
+    "nat_inside": null,
+    "nat_outside": [],
+    "dns_name": "",
+    "description": "e6 webhook check",
+    "owner": null,
+    "comments": "",
+    "tags": [],
+    "custom_fields": {},
+    "created": "2026-11-30T20:39:06.799455Z",
+    "last_updated": "2026-12-01T10:46:26.864341Z"
   },
   "request": {
-    "id": "6a1f0c52-4c1e-4f7e-9f64-0b7c1d3e2a10",
+    "id": "ab5afe6e-cda9-40f4-a277-7af03af320b6",
     "method": "PATCH",
-    "path": "/api/ipam/ip-addresses/17/",
+    "path": "/api/ipam/ip-addresses/1/",
     "user": "operator"
   },
   "snapshots": {
-    "prechange": {"address": "10.0.12.1/31"},
-    "postchange": {"address": "10.0.12.3/31"}
+    "prechange": {
+      "created": "2026-11-30T20:39:06.799Z",
+      "owner": null,
+      "description": "",
+      "comments": "",
+      "address": "10.0.12.0/31",
+      "vrf": null,
+      "tenant": null,
+      "status": "active",
+      "role": null,
+      "assigned_object_type": 7,
+      "assigned_object_id": 1,
+      "nat_inside": null,
+      "dns_name": "",
+      "custom_fields": {},
+      "tags": []
+    },
+    "postchange": {
+      "created": "2026-11-30T20:39:06.799Z",
+      "owner": null,
+      "description": "e6 webhook check",
+      "comments": "",
+      "address": "10.0.12.0/31",
+      "vrf": null,
+      "tenant": null,
+      "status": "active",
+      "role": null,
+      "assigned_object_type": 7,
+      "assigned_object_id": 1,
+      "nat_inside": null,
+      "dns_name": "",
+      "custom_fields": {},
+      "tags": []
+    }
   }
 }

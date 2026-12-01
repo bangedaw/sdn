@@ -4,7 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from twinci.netbox.bootstrap import update_env_file
+from twinci.api.webhook import WEBHOOK_OBJECT_TYPES
+from twinci.netbox.bootstrap import (
+    BootstrapSettings,
+    event_rule_data,
+    update_env_file,
+    webhook_data,
+)
 from twinci.netbox.golden import asns_of, cable_interface_ids, interface_type
 from twinci.netbox.sync import SyncLog, same_members
 
@@ -104,3 +110,32 @@ def test_recording_matches_golden_topology(topology):
         assert actual["remote_as"]["asn"] == expected.remote_asn
         assert IPv4Interface(actual["local_address"]["address"]).ip == expected.local_ip
         assert IPv4Interface(actual["remote_address"]["address"]).ip == expected.remote_ip
+
+
+def test_event_rule_matches_ingress_scope():
+    rule = event_rule_data(7)
+    assert rule["object_types"] == sorted(WEBHOOK_OBJECT_TYPES)
+    assert "extras.journalentry" not in rule["object_types"]
+    assert rule["event_types"] == ["object_created", "object_deleted", "object_updated"]
+    assert (rule["action_type"], rule["action_object_type"], rule["action_object_id"]) == (
+        "webhook",
+        "extras.webhook",
+        7,
+    )
+
+
+def test_webhook_signs_json_posts():
+    hook = webhook_data("http://host.docker.internal:8001/webhook/netbox", "s3cret")
+    assert (hook["http_method"], hook["http_content_type"], hook["secret"]) == (
+        "POST",
+        "application/json",
+        "s3cret",
+    )
+    assert hook["body_template"] == ""
+
+
+def test_webhook_url_defaults_to_host_gateway_and_api_port():
+    settings = BootstrapSettings(_env_file=None, api_port=9001)
+    assert settings.resolved_webhook_url() == "http://host.docker.internal:9001/webhook/netbox"
+    custom = BootstrapSettings(_env_file=None, webhook_url="http://10.0.0.5:8001/webhook/netbox")
+    assert custom.resolved_webhook_url() == "http://10.0.0.5:8001/webhook/netbox"

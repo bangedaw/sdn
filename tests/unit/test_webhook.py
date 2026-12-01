@@ -39,9 +39,9 @@ def test_normalizes_default_netbox_body():
     event = WebhookPayload.model_validate(load("ipaddress_updated.json")).to_event()
     assert event.event == "updated"
     assert event.object_type == "ipam.ipaddress"
-    assert event.object_id == 17
+    assert event.object_id == 1
     assert event.user == "operator"
-    assert event.request_id == "6a1f0c52-4c1e-4f7e-9f64-0b7c1d3e2a10"
+    assert event.request_id == "ab5afe6e-cda9-40f4-a277-7af03af320b6"
     assert event.timestamp.utcoffset() is not None
 
 
