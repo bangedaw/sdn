@@ -22,11 +22,14 @@ C1 tanpa koneksi NetBox/lab. Perbandingan kandidat golden dan topologi enam node
 diuji secara statis; pembuktian startup FRR tersedia sebagai test Linux opt-in.
 P4 menyediakan `PipelineOrchestrator` dan `StageTimer` dengan unit test berbasis
 Protocol/fake, penanganan kegagalan dan hasil lokal. Integrasi semua komponen
-asli belum tersedia karena reporter/probe/validator/metrik masih menunggu pemilik.
+asli belum tersedia karena probe/validator/metrik masih menunggu manu.
+`pipeline/composition.py` merangkai E3/E4/P2/P3/P4 dan worker E5, serta jalur
+E3/P2/P5 untuk baseline. Komponen M1-M4 wajib dipasok eksplisit; tidak ada default
+palsu atau layanan yang dimulai saat import.
 P5 menyediakan target persisten, playbook Ansible dan runner pengukuran;
 [panduan P5](experiments/baselines/ansible/README.md) memisahkan persiapan,
 apply tanpa pengukuran, reset dan integrasi M4. DoD CSV/runtime P5 belum terpenuhi.
-Probe, validator, reporter, sampler/writer, dan eksperimen **belum diimplementasikan**.
+Probe, validator, sampler/writer, dan eksperimen **belum diimplementasikan**.
 
 Acuan tunggal: [pembagian tugas dan desain C1–C12](docs/pembagian-tugas-netbox-containerlab-ci.md).
 Pelengkap Fase 0 di bagian 12 masih draf review ketiga anggota.
@@ -127,6 +130,29 @@ runtime tetap diperlukan pada P1.
 
 ## Langkah berikutnya dan review
 
+Integrasi ponso yang bisa dikerjakan tanpa M1-M4 tersedia melalui
+`twinci.pipeline.composition`:
+
+- `build_pipeline(settings, *, probe_factory, validator, sampler, metrics)`
+  menyambungkan fetcher E3, reporter E4, renderer P2 dan manager P3 ke P4.
+- `create_pipeline_app(settings, *, probe_factory, validator, sampler, metrics)`
+  menyambungkan instance P4 ke worker E5 selama lifespan FastAPI. Akses recovery
+  lokal melalui `app.state.orchestrator.pending_cleanup` dan
+  `cleanup_pending_lab()`; tidak menambah endpoint cleanup.
+- `build_ansible_baseline(settings, *, target, playbook, sampler, metrics)`
+  menyambungkan E3/P2/P5 untuk target yang sudah dipersiapkan. Controller M5
+  memanggil `runner.run(job)` dengan mode baseline_ansible secara langsung.
+
+Semua factory hanya merakit objek: tidak deploy, fetch, menulis NetBox atau
+memulai worker saat konstruksi. Secret/image diperiksa saat konstruksi komponen;
+worker baru mulai pada lifespan aplikasi. Pakai satu worker Uvicorn, tanpa
+`--reload` untuk runtime lab. Jangan gunakan `create_default_app` ingress sebagai
+pipeline lengkap: factory itu tetap hanya menerima antrean tanpa runner.
+Pada I1, pasok implementasi probe_factory/validator/sampler/metrics milik manu
+ke factory di atas, lalu jalankan aplikasi hasilnya lewat Uvicorn. Nama class
+M1-M4 belum ditentukan oleh ponso. Tidak ada dynamic plugin loader atau CLI yang
+mengklaim pipeline siap saat komponen wajib belum tersedia.
+
 - **Bersama:** review perubahan kontrak schema 1.2 (`config_apply`, baseline tanpa verdict) dan lockfile; jalankan
   `uv sync --locked --group dev` pada checkout setiap anggota, lalu pemeriksaan CI.
 - **edo:** E1 sampai E6 sudah tersedia. Berikutnya koordinasi I1.
@@ -135,7 +161,9 @@ runtime tetap diperlukan pada P1.
   panduan tests/twin. Target golden P2 masih menunggu bukti runtime P1;
   P4 sudah diuji dengan fake, queue asli dan renderer asli tanpa lab. Lanjutkan
   pembuktian Linux/integrasi I1 dan test reload P5; hubungkan runner baseline
-  dengan sampler/writer M4 setelah tersedia. Jangan membuat CSV atau verdict palsu.
+  dengan sampler/writer M4 setelah tersedia melalui factory komposisi. Komponen
+  edo/ponso yang tersedia sudah dirangkai; M1-M4 tetap dependency implementasi
+  untuk runtime lengkap. Jangan membuat CSV atau verdict palsu.
 - **manu:** M4 sampler/writer bisa mulai dari kontrak metrik, M1 parser/probe
   dari Protocol; output FRR nyata menunggu P1. M2/M3 bergantung M1. Jangan
   menggunakan konfigurasi kandidat untuk mematikan kebutuhan default route.
@@ -154,11 +182,15 @@ schema. Aturan ini baru rekomendasi; branch protection tidak diubah.
 ## Hasil pemeriksaan setup
 
 Pemeriksaan terbaru memakai `.venv` proyek: Python 3.12.4, pytest 8.4.2 dan
-Ruff 0.8.6. Hasil terbaru: **269 unit test lulus** dengan direktori sementara/cache unik,
+Ruff 0.8.6. Hasil terbaru: **305 unit test lulus** dengan direktori sementara unik
+dan cacheprovider dimatikan pada pemeriksaan integrasi terbaru,
 `ruff check .`, `ruff format --check .`, dan `uv lock --check --offline` lulus.
 Pemeriksaan awal memakai paket global; kegagalan jaringan saat membuat lockfile
 dan cache pytest Windows sudah memiliki langkah penyelesaian di atas.
 Instalasi bersih pada mesin lain dan job GitHub Actions belum diverifikasi.
+Delapan kasus komposisi tambahan memeriksa factory tanpa koneksi/deploy,
+konfigurasi tidak lengkap, alur API-worker-fetch-render-report-cleanup asli dengan
+transport/lab/M1-M4 fake, kegagalan write-back dan baseline tanpa reporter.
 P5 menambahkan 25 kasus unit untuk target persisten, subprocess Ansible dengan
 fake, kegagalan bootstrap, korelasi sampel, stage aktif dan baseline tanpa verdict.
 Test lab P5 Linux berstatus skipped pada Windows; Ansible syntax-check dan
