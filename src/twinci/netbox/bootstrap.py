@@ -7,12 +7,16 @@ from pathlib import Path
 import pynetbox
 from pydantic import SecretStr
 
+from twinci.api.webhook import WEBHOOK_OBJECT_TYPES
 from twinci.config import Settings
 from twinci.errors import ConfigurationError, TwinCIError
 from twinci.netbox.client import authenticated_username, connect, netbox_status
 from twinci.netbox.sync import SyncLog, find_one, upsert
 
 TOKEN_DESCRIPTION = "twinci-bootstrap"
+WEBHOOK_NAME = "twin-ci"
+EVENT_RULE_NAME = "twin-ci"
+EVENT_TYPES = ["object_created", "object_deleted", "object_updated"]
 OPERATOR_USERNAME = "operator"
 VALIDATION_CHOICES = [
     ["pending", "Pending"],
@@ -49,6 +53,10 @@ READ_OBJECT_TYPES = sorted(
 class BootstrapSettings(Settings):
     netbox_admin_token: SecretStr | None = None
     netbox_operator_password: SecretStr | None = None
+    webhook_url: str | None = None
+
+    def resolved_webhook_url(self) -> str:
+        return self.webhook_url or f"http://host.docker.internal:{self.api_port}/webhook/netbox"
 
 
 @dataclass(frozen=True)
@@ -200,6 +208,51 @@ def ensure_users(
     return ids
 
 
+def webhook_data(url: str, secret: str) -> dict:
+    return {
+        "name": WEBHOOK_NAME,
+        "description": "twinci ingress (C7)",
+        "payload_url": url,
+        "http_method": "POST",
+        "http_content_type": "application/json",
+        "additional_headers": "",
+        "body_template": "",
+        "secret": secret,
+        "ssl_verification": True,
+    }
+
+
+def event_rule_data(webhook_id: int) -> dict:
+    return {
+        "name": EVENT_RULE_NAME,
+        "description": "Send twin-scope changes to twinci ingress (C7)",
+        "enabled": True,
+        "object_types": sorted(WEBHOOK_OBJECT_TYPES),
+        "event_types": EVENT_TYPES,
+        "conditions": None,
+        "action_type": "webhook",
+        "action_object_type": "extras.webhook",
+        "action_object_id": webhook_id,
+    }
+
+
+def ensure_webhook(api: pynetbox.api, url: str, secret: str, log: SyncLog) -> None:
+    webhook = upsert(
+        api.extras.webhooks,
+        {"name": WEBHOOK_NAME},
+        webhook_data(url, secret),
+        log,
+        f"webhook {WEBHOOK_NAME}",
+    )
+    upsert(
+        api.extras.event_rules,
+        {"name": EVENT_RULE_NAME},
+        event_rule_data(webhook.id),
+        log,
+        f"event rule {EVENT_RULE_NAME}",
+    )
+
+
 def token_belongs_to(url: str, token: str | None, username: str) -> bool:
     if not token:
         return False
@@ -249,6 +302,7 @@ def run(settings: BootstrapSettings, env_file: Path) -> SyncLog:
     admin_token = secret_value(settings.netbox_admin_token)
     if not admin_token:
         raise ConfigurationError("NETBOX_ADMIN_TOKEN is required by bootstrap")
+    settings.require_webhook()
     url = str(settings.netbox_url)
     api = connect(url, admin_token)
     status = netbox_status(api)
@@ -262,6 +316,9 @@ def run(settings: BootstrapSettings, env_file: Path) -> SyncLog:
         [settings.ci_username, OPERATOR_USERNAME],
         secret_value(settings.netbox_operator_password),
         log,
+    )
+    ensure_webhook(
+        api, settings.resolved_webhook_url(), settings.webhook_secret.get_secret_value(), log
     )
     wanted = {
         "NETBOX_TOKEN": (settings.ci_username, secret_value(settings.netbox_token)),

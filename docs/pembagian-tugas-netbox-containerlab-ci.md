@@ -760,6 +760,8 @@ Konvergensi yang timeout **tidak** menghentikan pipeline. Check tetap dijalankan
 
 Jangan masukkan `extras.journalentry` ke object types, supaya laporan pipeline tidak memicu run baru.
 
+Hasil E6 (NetBox 4.6.10): webhook dan Event Rule `twin-ci` dibuat idempoten oleh `bootstrap.py`. Object type Event Rule diambil dari `WEBHOOK_OBJECT_TYPES` ingress dengan event type `object_created`, `object_updated`, dan `object_deleted`. URL default `http://host.docker.internal:<API_PORT>/webhook/netbox` dapat diganti lewat `WEBHOOK_URL`. Payload nyata (signature valid) terekam di `fixtures/webhook_payloads/`; event `deleted` tetap membawa `data.id`.
+
 **Payload yang dipakai** (subset dari payload default NetBox):
 
 ```python

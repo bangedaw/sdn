@@ -15,7 +15,8 @@ bootstrap, seed/reset golden topology, dan rekaman API nyata; lihat
 E3 menyediakan `NetBoxTopologyFetcher` (NetBox ke IR); lihat
 [Fetcher NetBox ke IR (E3)](#fetcher-netbox-ke-ir-e3). E4 menyediakan
 `NetBoxReporter` untuk write-back hasil run ke NetBox; lihat
-[Reporter NetBox (E4)](#reporter-netbox-e4).
+[Reporter NetBox (E4)](#reporter-netbox-e4). E6 membuat webhook dan Event Rule
+lewat bootstrap; lihat [Event Rule dan webhook (E6)](#event-rule-dan-webhook-e6).
 P2 menyediakan `JinjaLabRenderer`, empat template paket, serta pemetaan interface
 C1 tanpa koneksi NetBox/lab. Perbandingan kandidat golden dan topologi enam node
 diuji secara statis; pembuktian startup FRR tersedia sebagai test Linux opt-in.
@@ -128,8 +129,7 @@ runtime tetap diperlukan pada P1.
 
 - **Bersama:** review perubahan kontrak schema 1.2 (`config_apply`, baseline tanpa verdict) dan lockfile; jalankan
   `uv sync --locked --group dev` pada checkout setiap anggota, lalu pemeriksaan CI.
-- **edo:** E1, E2, E3, E4, dan E5 sudah tersedia. Berikutnya E6 Event Rule +
-  rekaman payload webhook nyata, lalu koordinasi I1.
+- **edo:** E1 sampai E6 sudah tersedia. Berikutnya koordinasi I1.
 - **ponso:** jalankan panduan P1 untuk membuktikan golden lab manual, delapan peer
   Established dan cleanup; uji lifecycle P3 dan startup hasil renderer P2 sesuai
   panduan tests/twin. Target golden P2 masih menunggu bukti runtime P1;
@@ -356,7 +356,8 @@ dipasang lewat `create_app(settings, runner=orchestrator.run)`.
 | `run_id` | `YYYYMMDDtHHMMSSz-<8 hex>` huruf kecil agar `twin-<run_id>` lolos pola `LabBundle.lab_name` |
 | Penyimpanan run | Di memori proses; hilang saat ingress berhenti |
 
-Payload di `fixtures/webhook_payloads/` masih sintetis dan diganti rekaman nyata pada E6.
+Payload di `fixtures/webhook_payloads/` adalah rekaman nyata dari NetBox 4.6.10 (E6),
+kecuali `site_created.json`; lihat [Event Rule dan webhook (E6)](#event-rule-dan-webhook-e6).
 
 ## NetBox bootstrap dan golden state (E2)
 
@@ -372,7 +373,7 @@ uv run python scripts/record_netbox_api.py
 
 | Perintah | Token | Isi |
 |---|---|---|
-| `twinci.netbox.bootstrap` | admin | Tag `twin`, role `router`, platform `frr`, device type `frr-router`, RIR privat `twinci-private`, custom field C1, user `twin-ci` dan `operator`, permission `twinci-write`/`twinci-read`, token v2 kedua user. Token baru ditulis ke `.env` hanya jika token yang ada tidak lolos `/api/authentication-check/` sebagai user yang benar |
+| `twinci.netbox.bootstrap` | admin | Tag `twin`, role `router`, platform `frr`, device type `frr-router`, RIR privat `twinci-private`, custom field C1, user `twin-ci` dan `operator`, permission `twinci-write`/`twinci-read`, webhook dan Event Rule `twin-ci` (E6), token v2 kedua user. Token baru ditulis ke `.env` hanya jika token yang ada tidak lolos `/api/authentication-check/` sebagai user yang benar |
 | `scripts/seed_netbox.py` | `twin-ci` | Membuat atau menyamakan objek golden dari `fixtures/golden_ir.json`, tanpa menghapus apa pun |
 | `scripts/reset_netbox.py` | `twin-ci` | Sama dengan seed, ditambah menghapus objek di cakupan twin yang tidak ada di golden (device bertag `twin`, interface, IP, kabel, sesi) |
 | `scripts/record_netbox_api.py` | `twin-ci` | Merekam respons API cakupan twin ke `fixtures/netbox_api/` |
@@ -484,3 +485,33 @@ Verifikasi terhadap NetBox 4.6.10 dengan token `twin-ci`:
 - Run ERROR dengan trigger IP yang sudah terhapus: hasilnya `partial` dengan
   `skipped_targets`, dan journal `warning` jatuh ke empat device.
 - Field `twin_validation` dengan `ui_editable: no` tetap bisa ditulis lewat API.
+
+## Event Rule dan webhook (E6)
+
+`twinci.netbox.bootstrap` kini juga membuat dua objek berikut, dan bootstrap
+memerlukan `WEBHOOK_SECRET` di `.env`:
+
+| Objek | Isi |
+|---|---|
+| Webhook `twin-ci` | `POST` JSON ke `WEBHOOK_URL`, dengan default `http://host.docker.internal:<API_PORT>/webhook/netbox`. Secret sama dengan `WEBHOOK_SECRET`, dan body memakai payload default NetBox |
+| Event Rule `twin-ci` | Object type sama persis dengan `WEBHOOK_OBJECT_TYPES` ingress; event created, updated, dan deleted; action webhook `twin-ci`. `extras.journalentry` tidak termasuk, sehingga journal dari reporter E4 tidak memicu run |
+
+Merekam ulang payload webhook asli (ingress harus dimatikan karena port-nya dipakai):
+
+```bash
+uv run python scripts/record_webhook_payloads.py --count 5
+```
+
+Script ini mendengarkan di `API_PORT`, menolak signature yang salah, dan menyimpan
+setiap body sebagai `<model>_<event>.json`. Tulisan oleh `twin-ci` diberi akhiran
+`_by_twin_ci`.
+
+Verifikasi terhadap NetBox 4.6.10:
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Bootstrap dua kali | Run pertama membuat webhook dan Event Rule; run kedua `unchanged=18` |
+| Operator mengubah IP, sesi BGP, membuat lalu menghapus interface; `twin-ci` mengubah device | Lima webhook bertanda tangan valid diterima dari `netbox-worker` lewat `host.docker.internal`, lalu direkam ke `fixtures/webhook_payloads/` |
+| FastAPI ingress asli, operator mengubah IP | `202 Accepted` dari `netbox-worker`; `GET /runs` menampilkan run `queued` dengan trigger `updated ipam.ipaddress` oleh `operator` |
+| FastAPI ingress asli, `twin-ci` mengubah device | `200 OK` (`ignored_user`), tidak ada run baru |
+| Event `deleted` | Payload tetap membawa `data.id`, sehingga reporter E4 dapat mencatatnya sebagai target terhapus |
