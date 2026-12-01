@@ -1947,3 +1947,42 @@ Rujukan resmi:
 - https://docs.ansible.com/ansible/latest/collections/community/docker/docker_container_copy_into_module.html
 - https://docs.ansible.com/ansible/latest/collections/community/docker/docker_container_exec_module.html
 - https://github.com/FRRouting/frr/blob/frr-10.7.1/tools/frr-reload.py
+
+
+### 12.13 Komposisi runtime ponso dan komponen edo yang tersedia
+
+Ketentuan awal P4/I1 menghubungkan komponen melalui Protocol C3 dan satu worker
+C7. Implementasi tambahan di pipeline/composition.py menyambungkan komponen
+E3/E4/E5/P2/P3/P4 yang tersedia tanpa mengambil alih M1-M4 milik manu. Semua
+keputusan berikut adalah pelengkap implementasi untuk review tim, bukan kontrak
+baru yang sudah disetujui. Tidak mengubah signature Protocol/model/CSV/schema 1.2.
+
+- build_pipeline(settings, *, probe_factory: ProbeFactory, validator: Validator,
+  sampler: ResourceSampler, metrics: MetricsWriter) -> PipelineOrchestrator.
+  Menyalin Settings, memvalidasi kebutuhan NetBox/image dan merakit satu
+  NetBoxClient yang digunakan fetcher E3 dan reporter E4. Renderer dan manager
+  nyata dibuat dengan image/runs_dir yang sama, bukan fake fallback.
+- create_pipeline_app(settings, *, probe_factory, validator, sampler, metrics)
+  -> FastAPI. Memvalidasi webhook secret lalu merakit pipeline dan memasang
+  orchestrator.run ke lifespan worker create_app E5. app.state.orchestrator
+  menyimpan instance yang sama untuk pemulihan lokal pending cleanup P4.
+  Tidak membuat endpoint cleanup baru. create_default_app E5 tetap ingress-only;
+  bukan entrypoint pipeline lengkap. Satu worker Uvicorn, tanpa reload untuk lab.
+- build_ansible_baseline(settings, *, target: BaselineTarget, playbook: Path,
+  sampler: ResourceSampler, metrics: MetricsWriter) -> AnsibleBaselineRunner.
+  Merakit source E3, renderer P2 dan applier/runner P5 pada target siap pakai.
+  Tidak deploy/bootstrap atau reporter/validator. Controller M5 memanggil run(job)
+  langsung, dengan mode baseline_ansible; tidak menggunakan antrean pipeline.
+- Konstruksi objek tidak menghubungi NetBox, deploy/destroy, sampling, membuat
+  direktori run atau memulai worker. Worker hanya mulai saat lifespan app aktif.
+  Komponen manu wajib dipasok eksplisit; None/missing tidak diganti hasil sukses.
+  Pengendali runtime M1-M4/I1 memasok instance asli setelah implementasinya tersedia.
+- Komposisi diuji dengan worker/API E5, fetcher E3 membaca rekaman API, reporter
+  E4 menulis melalui transport fake, renderer/P4 asli dan lab/M1-M4 fake berlabel
+  sintetis. Termasuk write-back gagal tetapi teardown tetap dijalankan. Ini
+  verifikasi wiring, bukan bukti HTTP NetBox/FRR/Docker atau pengukuran nyata.
+
+Sisa implementasi integrasi penuh: pasok M1-M4 asli pada factory oleh pemiliknya
+saat I1. Tidak ada implementasi baru M1-M4 di pekerjaan ponso ini. Keputusan
+baseline struktural bagian 12.12 tetap terbuka; komposisi tidak mengklaim semua
+skenario node/link didukung. Pengujian runtime dan dataset tetap terpisah.

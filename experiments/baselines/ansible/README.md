@@ -87,6 +87,11 @@ not_needed merujuk teardown per run yang memang tidak dijalankan.
 M4 belum tersedia di checkout ini. Runner sudah bisa diuji menggunakan fake unit,
 tetapi DoD P5 berupa satu skenario nyata dan `stage_timings.csv` mode baseline
 **belum terpenuhi**. Jangan memakai `apply-unmeasured` sebagai dataset pengukuran.
+Factory `twinci.pipeline.composition.build_ansible_baseline(settings, target=...,
+playbook=..., sampler=..., metrics=...)` sudah merangkai fetcher NetBox E3,
+renderer dan applier asli. Pasok instance M4 saat tersedia, lalu panggil
+`runner.run(job)`; tidak perlu menulis ulang sambungan E3/P2/P5. Factory tidak
+menyiapkan/deploy target dan tidak memanggil reporter atau validator.
 Integrasi M4 harus menerima report null dan stage config_apply; tidak boleh
 mengubah null menjadi PASS/ERROR routing. Pengendali eksperimen M5 mengatur urutan
 reset NetBox (E2), reset lab, mutasi operator, fetch dan run dengan korelasi eksplisit.
