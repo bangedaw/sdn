@@ -13,7 +13,9 @@ E5 menyediakan webhook ingress FastAPI dan `JobQueue` satu worker; lihat bagian
 bootstrap, seed/reset golden topology, dan rekaman API nyata; lihat
 [NetBox bootstrap dan golden state (E2)](#netbox-bootstrap-dan-golden-state-e2).
 E3 menyediakan `NetBoxTopologyFetcher` (NetBox ke IR); lihat
-[Fetcher NetBox ke IR (E3)](#fetcher-netbox-ke-ir-e3).
+[Fetcher NetBox ke IR (E3)](#fetcher-netbox-ke-ir-e3). E4 menyediakan
+`NetBoxReporter` untuk write-back hasil run ke NetBox; lihat
+[Reporter NetBox (E4)](#reporter-netbox-e4).
 P2 menyediakan `JinjaLabRenderer`, empat template paket, serta pemetaan interface
 C1 tanpa koneksi NetBox/lab. Perbandingan kandidat golden dan topologi enam node
 diuji secara statis; pembuktian startup FRR tersedia sebagai test Linux opt-in.
@@ -126,8 +128,8 @@ runtime tetap diperlukan pada P1.
 
 - **Bersama:** review perubahan kontrak schema 1.2 (`config_apply`, baseline tanpa verdict) dan lockfile; jalankan
   `uv sync --locked --group dev` pada checkout setiap anggota, lalu pemeriksaan CI.
-- **edo:** E1, E2, E3, dan E5 sudah tersedia. Berikutnya E4 reporter, lalu E6
-  Event Rule + rekaman payload webhook nyata.
+- **edo:** E1, E2, E3, E4, dan E5 sudah tersedia. Berikutnya E6 Event Rule +
+  rekaman payload webhook nyata, lalu koordinasi I1.
 - **ponso:** jalankan panduan P1 untuk membuktikan golden lab manual, delapan peer
   Established dan cleanup; uji lifecycle P3 dan startup hasil renderer P2 sesuai
   panduan tests/twin. Target golden P2 masih menunggu bukti runtime P1;
@@ -438,3 +440,47 @@ Verifikasi: unit test mengubah rekaman API nyata menjadi IR yang sama persis den
 4.6.10 yang menyala, fetch golden state menghasilkan IR yang sama (sekitar 0,4 detik);
 CR07 diteruskan dengan remote ASN 65099, sedangkan CR13 ditolak sebagai
 `DataContractError` sesuai C2.
+
+## Reporter NetBox (E4)
+
+Implementasi: `src/twinci/netbox/reporter.py` (`NetBoxReporter`, memenuhi
+`ResultReporter`). Metode tulis ada di `NetBoxClient`: `get_object`,
+`set_custom_fields`, dan `add_journal`.
+
+```python
+from twinci.config import Settings
+from twinci.netbox.reporter import NetBoxReporter
+
+reporter = NetBoxReporter.from_settings(Settings())
+outcome = reporter.report(run)
+```
+
+| Verdict | `twin_validation` | Journal `kind` | Isi journal |
+|---|---|---|---|
+| PASS | `verified` | `success` | Jumlah check lulus dan durasi konvergensi |
+| FAIL | `failed` | `danger` | Daftar check gagal beserta detailnya |
+| ERROR (atau `run.report` kosong) | `error` | `warning` | `error_detail`, atau `run.error` |
+
+- Field `twin_validation` dan `twin_last_run` (= `run_id`) ditulis ke semua device
+  aktif bertag cakupan yang masih ada saat pelaporan.
+- Journal ditempel pada objek di `trigger` (duplikat digabung). Run manual memakai
+  device cakupan. Isi journal juga mencantumkan trigger atau alasan run manual.
+- Target trigger diresolusi lewat `object_type` + `object_id` dengan GET terlebih
+  dahulu. Respons 404, event tanpa ID, dan tipe objek di luar C7 masuk
+  `skipped_targets`. Jika tidak ada trigger yang tersisa, journal dipasang pada
+  device cakupan dan menyebut objek yang hilang.
+- Status: semua tulisan berhasil berarti `succeeded`. Ada target terlewat atau
+  sebagian gagal berarti `partial`. Tidak ada tulisan yang berhasil dan ada error
+  koneksi/auth/5xx berarti `failed`. Tidak ada target sama sekali berarti
+  `partial`. Reporter tidak melempar exception untuk kegagalan NetBox.
+- Semua tulisan memakai token `twin-ci`, sehingga diabaikan ingress (C7).
+
+Verifikasi terhadap NetBox 4.6.10 dengan token `twin-ci`:
+
+- Run manual PASS: empat device bernilai `verified` dan masing-masing mendapat
+  journal `success`.
+- Run FAIL dengan trigger IP, sesi BGP, dan kabel: journal `danger` menempel pada
+  ketiga objek, termasuk `netbox_bgp.bgpsession`.
+- Run ERROR dengan trigger IP yang sudah terhapus: hasilnya `partial` dengan
+  `skipped_targets`, dan journal `warning` jatuh ke empat device.
+- Field `twin_validation` dengan `ui_editable: no` tetap bisa ditulis lewat API.

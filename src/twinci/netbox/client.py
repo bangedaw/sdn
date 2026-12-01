@@ -13,19 +13,47 @@ def connect(url: str, token: str) -> pynetbox.api:
     return pynetbox.api(str(url).rstrip("/"), token=token)
 
 
-def _get(api: pynetbox.api, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+OBJECT_PATHS = {
+    "dcim.device": "dcim/devices/",
+    "dcim.interface": "dcim/interfaces/",
+    "dcim.cable": "dcim/cables/",
+    "ipam.ipaddress": "ipam/ip-addresses/",
+    "netbox_bgp.bgpsession": "plugins/bgp/session/",
+}
+
+
+class ObjectNotFound(LookupError):
+    pass
+
+
+def _request(
+    api: pynetbox.api,
+    method: str,
+    path: str,
+    *,
+    params: dict[str, Any] | None = None,
+    body: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     url = path if path.startswith("http") else f"{api.base_url}/{path.lstrip('/')}"
     headers = {"Accept": "application/json", "Authorization": f"Bearer {api.token}"}
     try:
-        response = api.http_session.get(url, params=params, headers=headers, timeout=30)
+        response = api.http_session.request(
+            method, url, params=params, json=body, headers=headers, timeout=30
+        )
     except requests.RequestException as exc:
         raise NetBoxUnavailableError(f"cannot reach NetBox at {api.base_url}: {exc}") from exc
     if response.status_code in (401, 403):
         raise ConfigurationError(f"NetBox rejected the token ({response.status_code}) for {url}")
+    if response.status_code == 404:
+        raise ObjectNotFound(f"NetBox returned 404 for {method} {url}")
     if response.status_code >= 500:
         raise NetBoxUnavailableError(f"NetBox returned {response.status_code} for {url}")
     response.raise_for_status()
     return response.json()
+
+
+def _get(api: pynetbox.api, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    return _request(api, "GET", path, params=params)
 
 
 def authenticated_username(api: pynetbox.api) -> str:
@@ -69,6 +97,23 @@ class NetBoxClient:
 
     def bgp_sessions(self, device_ids: list[int]) -> list[dict]:
         return self._scoped("plugins/bgp/session/", device_ids)
+
+    def get_object(self, object_type: str, object_id: int) -> dict:
+        return _get(self.api, f"{OBJECT_PATHS[object_type]}{object_id}/")
+
+    def set_custom_fields(self, device_id: int, fields: dict[str, Any]) -> dict:
+        return _request(
+            self.api, "PATCH", f"dcim/devices/{device_id}/", body={"custom_fields": fields}
+        )
+
+    def add_journal(self, object_type: str, object_id: int, kind: str, comments: str) -> dict:
+        body = {
+            "assigned_object_type": object_type,
+            "assigned_object_id": object_id,
+            "kind": kind,
+            "comments": comments,
+        }
+        return _request(self.api, "POST", "extras/journal-entries/", body=body)
 
     def _scoped(self, path: str, device_ids: list[int]) -> list[dict]:
         if not device_ids:

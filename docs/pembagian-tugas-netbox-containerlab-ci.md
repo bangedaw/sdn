@@ -969,6 +969,8 @@ class BaselineError(TwinCIError):
 - `twin_last_run` diisi `run_id`.
 - Semua tulisan memakai token `twin-ci`, sehingga diabaikan oleh ingress (C7).
 
+Hasil E4 (NetBox 4.6.10 + netbox-bgp 0.19.0): journal entry dapat dipasang pada kelima object type C7, termasuk `netbox_bgp.bgpsession`. Target trigger diresolusi dengan GET lebih dulu, sehingga objek terhapus (404) masuk `skipped_targets` dan tidak ditulis ulang. Bila tidak ada trigger tersisa, journal jatuh ke device cakupan yang masih ada (12.5). Custom field `ui_editable: no` tetap dapat ditulis lewat API.
+
 ---
 
 ## 6. Desain class
