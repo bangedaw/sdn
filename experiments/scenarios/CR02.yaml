@@ -1,0 +1,17 @@
+# Sesi BGP menunjuk objek IP yang sama, jadi ikut berubah tanpa diedit.
+id: CR02
+title: Ganti subnet L1 ke /31 lain
+faulty: false
+fault_class: none
+expected_verdict: PASS
+changes:
+  - op: update
+    endpoint: ipam.ip_addresses
+    lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r1, name: eth1}}}}
+    data:
+      address: 10.1.12.0/31
+  - op: update
+    endpoint: ipam.ip_addresses
+    lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r2, name: eth1}}}}
+    data:
+      address: 10.1.12.1/31

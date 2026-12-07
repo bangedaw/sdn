@@ -1,0 +1,11 @@
+id: CR18
+title: Loopback r4 sama dengan loopback r2
+faulty: true
+fault_class: duplicate_ip
+expected_verdict: FAIL
+changes:
+  - op: update
+    endpoint: ipam.ip_addresses
+    lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r4, name: lo}}}}
+    data:
+      address: 10.255.0.2/32

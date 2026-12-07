@@ -1,0 +1,16 @@
+id: CR09
+title: Pindahkan default originate dari r1 ke r3
+faulty: false
+fault_class: none
+expected_verdict: PASS
+changes:
+  - op: update
+    endpoint: dcim.devices
+    lookup: {name: r3}
+    data:
+      custom_fields: {twin_default_originate: true}
+  - op: update
+    endpoint: dcim.devices
+    lookup: {name: r1}
+    data:
+      custom_fields: {twin_default_originate: false}

@@ -1,0 +1,12 @@
+# Ditolak fetcher (C2), sehingga hasilnya ERROR dan bukan FAIL. Lihat bagian 11 no. 7.
+id: CR13
+title: Local AS sesi r3-r2 tidak sama dengan ASN r3
+faulty: true
+fault_class: wrong_asn
+expected_verdict: FAIL
+changes:
+  - op: update
+    endpoint: plugins.bgp.session
+    lookup: {name: r3-r2}
+    data:
+      local_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65099}}}

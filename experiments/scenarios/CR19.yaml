@@ -1,0 +1,16 @@
+id: CR19
+title: Ganti loopback r1 dan r2
+faulty: false
+fault_class: none
+expected_verdict: PASS
+changes:
+  - op: update
+    endpoint: ipam.ip_addresses
+    lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r1, name: lo}}}}
+    data:
+      address: 10.255.1.1/32
+  - op: update
+    endpoint: ipam.ip_addresses
+    lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r2, name: lo}}}}
+    data:
+      address: 10.255.1.2/32

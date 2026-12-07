@@ -21,15 +21,15 @@ P2 menyediakan `JinjaLabRenderer`, empat template paket, serta pemetaan interfac
 C1 tanpa koneksi NetBox/lab. Perbandingan kandidat golden dan topologi enam node
 diuji secara statis; pembuktian startup FRR tersedia sebagai test Linux opt-in.
 P4 menyediakan `PipelineOrchestrator` dan `StageTimer` dengan unit test berbasis
-Protocol/fake, penanganan kegagalan dan hasil lokal. Integrasi semua komponen
-asli belum tersedia karena probe/validator/metrik masih menunggu manu.
+Protocol/fake, penanganan kegagalan dan hasil lokal.
 `pipeline/composition.py` merangkai E3/E4/P2/P3/P4 dan worker E5, serta jalur
 E3/P2/P5 untuk baseline. Komponen M1-M4 wajib dipasok eksplisit; tidak ada default
 palsu atau layanan yang dimulai saat import.
 P5 menyediakan target persisten, playbook Ansible dan runner pengukuran;
 [panduan P5](experiments/baselines/ansible/README.md) memisahkan persiapan,
 apply tanpa pengukuran, reset dan integrasi M4. DoD CSV/runtime P5 belum terpenuhi.
-Probe, validator, sampler/writer, dan eksperimen **belum diimplementasikan**.
+M1-M7 menyediakan probe FRR, check, konvergensi, metrik, 20 skenario, baseline manual
+dan notebook; lihat [Validasi, metrik, dan eksperimen (M1-M7)](#validasi-metrik-dan-eksperimen-m1-m7).
 
 Acuan tunggal: [pembagian tugas dan desain C1–C12](docs/pembagian-tugas-netbox-containerlab-ci.md).
 Pelengkap Fase 0 di bagian 12 masih draf review ketiga anggota.
@@ -164,9 +164,7 @@ mengklaim pipeline siap saat komponen wajib belum tersedia.
   dengan sampler/writer M4 setelah tersedia melalui factory komposisi. Komponen
   edo/ponso yang tersedia sudah dirangkai; M1-M4 tetap dependency implementasi
   untuk runtime lengkap. Jangan membuat CSV atau verdict palsu.
-- **manu:** M4 sampler/writer bisa mulai dari kontrak metrik, M1 parser/probe
-  dari Protocol; output FRR nyata menunggu P1. M2/M3 bergantung M1. Jangan
-  menggunakan konfigurasi kandidat untuk mematikan kebutuhan default route.
+- **manu:** M1 sampai M7 sudah tersedia. Berikutnya koordinasi X1 di mesin acuan.
 
 Masih perlu keputusan tim: pilihan WSL, mesin acuan, deadline resmi,
 `ENFORCE_GLOBAL_UNIQUE`, golden topology, pytest tanpa pyATS, interpretasi CR13,
@@ -547,3 +545,35 @@ Verifikasi terhadap NetBox 4.6.10:
 | FastAPI ingress asli, operator mengubah IP | `202 Accepted` dari `netbox-worker`; `GET /runs` menampilkan run `queued` dengan trigger `updated ipam.ipaddress` oleh `operator` |
 | FastAPI ingress asli, `twin-ci` mengubah device | `200 OK` (`ignored_user`), tidak ada run baru |
 | Event `deleted` | Payload tetap membawa `data.id`, sehingga reporter E4 dapat mencatatnya sebagai target terhapus |
+
+## Validasi, metrik, dan eksperimen (M1-M7)
+
+Pipeline lengkap dengan komponen asli (butuh Linux/WSL2 dengan Containerlab):
+
+```bash
+uv run uvicorn twinci.runtime:create_runtime_app --factory --host 0.0.0.0 --port 8001
+```
+
+| Tugas | Lokasi |
+|---|---|
+| M1 `FrrProbe` dan parser | `src/twinci/validation/probe.py`, rekaman di `fixtures/frr_outputs/` |
+| M2 empat check, M3 konvergensi | `src/twinci/validation/{checks,runner}.py` |
+| M4 `PsutilSampler`, `CsvMetricsWriter` | `src/twinci/metrics/` |
+| M5 skenario dan runner | `src/twinci/experiments/`, [experiments/](experiments/README.md) |
+| M6 baseline manual | [runbook](experiments/baselines/manual_runbook.md) |
+| M7 analisis | `experiments/analysis.ipynb` |
+
+Keputusan yang menunggu persetujuan tim ada di bagian 12.14 dokumen desain, terutama
+perilaku check `default_route`.
+
+Verifikasi 7 Desember 2026 (NetBox 4.6, FRR 10.7.1, Docker Desktop di Windows). Lab
+dinyalakan dengan pengganti Containerlab yang tidak masuk repo, jadi **P3 dan Containerlab
+belum terbukti**, dan waktunya bukan data eksperimen:
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Golden lab | Konvergen sekitar 3 detik, 34 check PASS |
+| Remote AS salah | `timed_out=true`, verdict FAIL |
+| 20 skenario lewat webhook, masing-masing sekali | 15 valid PASS; CR07, CR10, CR16, CR18 FAIL; CR13 ERROR |
+| Repetisi kedua CR01, CR05, CR08 | Hasil sama, reset bekerja |
+| Notebook | Berjalan sampai akhir dengan CSV dari run di atas |

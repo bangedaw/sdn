@@ -1,0 +1,11 @@
+id: CR10
+title: IP r2:eth2 sama dengan IP r1:eth1
+faulty: true
+fault_class: duplicate_ip
+expected_verdict: FAIL
+changes:
+  - op: update
+    endpoint: ipam.ip_addresses
+    lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r2, name: eth2}}}}
+    data:
+      address: 10.0.12.0/31

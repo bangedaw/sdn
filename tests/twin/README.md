@@ -1,7 +1,6 @@
 # Uji lab nyata — di luar CI dasar
 
-CI dan default pytest hanya mengumpulkan `tests/unit`. Manu tetap pemilik
-wrapper validasi M2; belum ada implementasi checks/convergence di sini.
+CI dan default pytest hanya mengumpulkan `tests/unit`.
 
 ## Lifecycle P3 (ponso)
 
@@ -48,3 +47,16 @@ Tanpa flag eksplisit atau di Windows, test skipped. Ini bukan bukti semua sesi
 Established, semua route diterima, atau seluruh ping lulus; pemeriksaan tersebut
 tetap mengikuti P1 dan implementasi validator manu. Belum ada hasil runtime
 yang diklaim pada sesi pengembangan Windows ini.
+
+## Validasi M2/M3 (manu)
+
+`test_validation_live.py` menjalankan `FrrProbe`, penantian konvergensi, dan keempat check
+terhadap lab yang **sudah menyala**. Tidak men-deploy atau menghapus apa pun.
+
+```bash
+containerlab deploy -t fixtures/golden_lab/topology.clab.yml
+TWINCI_LAB_NAME=twin-golden uv run --no-sync pytest tests/twin/test_validation_live.py -v
+```
+
+Container dicari lewat label `containerlab` dan `twinci.node`. Untuk topologi selain golden,
+isi `TWINCI_LAB_IR` dengan path file IR-nya.

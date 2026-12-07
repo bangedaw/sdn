@@ -1,0 +1,15 @@
+id: CR11
+title: Hapus link L4 beserta sesinya
+faulty: false
+fault_class: none
+expected_verdict: PASS
+changes:
+  - op: delete
+    endpoint: plugins.bgp.session
+    lookup: {name: r1-r4}
+  - op: delete
+    endpoint: plugins.bgp.session
+    lookup: {name: r4-r1}
+  - op: delete
+    endpoint: dcim.cables
+    lookup: {id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r1, name: eth2}, field: cable.id}}}
