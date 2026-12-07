@@ -1,0 +1,26 @@
+id: CR15
+title: Ganti subnet L2 dan L4 dalam satu perubahan
+faulty: false
+fault_class: none
+expected_verdict: PASS
+changes:
+  - op: update
+    endpoint: ipam.ip_addresses
+    lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r2, name: eth2}}}}
+    data:
+      address: 10.1.23.0/31
+  - op: update
+    endpoint: ipam.ip_addresses
+    lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r3, name: eth1}}}}
+    data:
+      address: 10.1.23.1/31
+  - op: update
+    endpoint: ipam.ip_addresses
+    lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r1, name: eth2}}}}
+    data:
+      address: 10.1.14.0/31
+  - op: update
+    endpoint: ipam.ip_addresses
+    lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r4, name: eth2}}}}
+    data:
+      address: 10.1.14.1/31

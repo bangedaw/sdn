@@ -1,0 +1,11 @@
+id: CR07
+title: Remote AS sesi r1 ke r2 salah
+faulty: true
+fault_class: wrong_asn
+expected_verdict: FAIL
+changes:
+  - op: update
+    endpoint: plugins.bgp.session
+    lookup: {name: r1-r2}
+    data:
+      remote_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65099}}}

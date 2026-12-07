@@ -1,0 +1,16 @@
+id: CR03
+title: Ganti subnet L3 ke /31 lain
+faulty: false
+fault_class: none
+expected_verdict: PASS
+changes:
+  - op: update
+    endpoint: ipam.ip_addresses
+    lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r3, name: eth2}}}}
+    data:
+      address: 10.1.34.0/31
+  - op: update
+    endpoint: ipam.ip_addresses
+    lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r4, name: eth1}}}}
+    data:
+      address: 10.1.34.1/31

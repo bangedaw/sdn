@@ -1,0 +1,26 @@
+id: CR17
+title: Ganti ASN r2 secara konsisten
+faulty: false
+fault_class: none
+expected_verdict: PASS
+changes:
+  - op: update
+    endpoint: plugins.bgp.session
+    lookup: {name: r2-r1}
+    data:
+      local_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65022}}}
+  - op: update
+    endpoint: plugins.bgp.session
+    lookup: {name: r2-r3}
+    data:
+      local_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65022}}}
+  - op: update
+    endpoint: plugins.bgp.session
+    lookup: {name: r1-r2}
+    data:
+      remote_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65022}}}
+  - op: update
+    endpoint: plugins.bgp.session
+    lookup: {name: r3-r2}
+    data:
+      remote_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65022}}}

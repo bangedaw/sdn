@@ -1,0 +1,60 @@
+id: CR20
+title: Tambah link paralel r2 ke r3 dengan sesi kedua
+faulty: false
+fault_class: none
+expected_verdict: PASS
+changes:
+  - op: create
+    endpoint: dcim.interfaces
+    data:
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r2}}}
+      name: eth3
+      type: 1000base-t
+  - op: create
+    endpoint: dcim.interfaces
+    data:
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r3}}}
+      name: eth3
+      type: 1000base-t
+  - op: create
+    endpoint: ipam.ip_addresses
+    data:
+      address: 10.2.23.0/31
+      status: active
+      assigned_object_type: dcim.interface
+      assigned_object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r2, name: eth3}}}
+  - op: create
+    endpoint: ipam.ip_addresses
+    data:
+      address: 10.2.23.1/31
+      status: active
+      assigned_object_type: dcim.interface
+      assigned_object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r3, name: eth3}}}
+  - op: create
+    endpoint: dcim.cables
+    data:
+      a_terminations: [{object_type: dcim.interface, object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r2, name: eth3}}}}]
+      b_terminations: [{object_type: dcim.interface, object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r3, name: eth3}}}}]
+      status: connected
+  - op: create
+    endpoint: plugins.bgp.session
+    data:
+      name: r2-r3-b
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r2}}}
+      site: {$ref: {endpoint: dcim.sites, lookup: {slug: jkt}}}
+      status: active
+      local_address: {$ref: {endpoint: ipam.ip_addresses, lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r2, name: eth3}}}}}}
+      remote_address: {$ref: {endpoint: ipam.ip_addresses, lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r3, name: eth3}}}}}}
+      local_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65002}}}
+      remote_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65003}}}
+  - op: create
+    endpoint: plugins.bgp.session
+    data:
+      name: r3-r2-b
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r3}}}
+      site: {$ref: {endpoint: dcim.sites, lookup: {slug: sby}}}
+      status: active
+      local_address: {$ref: {endpoint: ipam.ip_addresses, lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r3, name: eth3}}}}}}
+      remote_address: {$ref: {endpoint: ipam.ip_addresses, lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r2, name: eth3}}}}}}
+      local_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65003}}}
+      remote_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65002}}}

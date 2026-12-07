@@ -1,0 +1,11 @@
+id: CR12
+title: Pindahkan r4 dari site bdg ke sby
+faulty: false
+fault_class: none
+expected_verdict: PASS
+changes:
+  - op: update
+    endpoint: dcim.devices
+    lookup: {name: r4}
+    data:
+      site: {$ref: {endpoint: dcim.sites, lookup: {slug: sby}}}

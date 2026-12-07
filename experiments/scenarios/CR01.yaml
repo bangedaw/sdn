@@ -1,0 +1,12 @@
+# Deskripsi tidak ikut di-reset; {nonce} membuat setiap repetisi tetap berupa perubahan.
+id: CR01
+title: Ubah deskripsi device r2
+faulty: false
+fault_class: none
+expected_verdict: PASS
+changes:
+  - op: update
+    endpoint: dcim.devices
+    lookup: {name: r2}
+    data:
+      description: "CR01 {nonce}"

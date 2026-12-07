@@ -1,0 +1,162 @@
+id: CR14
+title: Tambah router r5 dan r6 sekaligus
+faulty: false
+fault_class: none
+expected_verdict: PASS
+changes:
+  - op: create
+    endpoint: dcim.devices
+    data:
+      name: r5
+      site: {$ref: {endpoint: dcim.sites, lookup: {slug: jkt}}}
+      role: {$ref: {endpoint: dcim.device_roles, lookup: {slug: router}}}
+      device_type: {$ref: {endpoint: dcim.device_types, lookup: {slug: frr-router}}}
+      platform: {$ref: {endpoint: dcim.platforms, lookup: {slug: frr}}}
+      status: active
+      tags: [{$ref: {endpoint: extras.tags, lookup: {slug: twin}}}]
+      custom_fields: {twin_default_originate: false}
+  - op: create
+    endpoint: dcim.interfaces
+    data:
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r5}}}
+      name: lo
+      type: virtual
+  - op: create
+    endpoint: ipam.ip_addresses
+    data:
+      address: 10.255.0.5/32
+      status: active
+      assigned_object_type: dcim.interface
+      assigned_object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r5, name: lo}}}
+  - op: create
+    endpoint: dcim.devices
+    data:
+      name: r6
+      site: {$ref: {endpoint: dcim.sites, lookup: {slug: sby}}}
+      role: {$ref: {endpoint: dcim.device_roles, lookup: {slug: router}}}
+      device_type: {$ref: {endpoint: dcim.device_types, lookup: {slug: frr-router}}}
+      platform: {$ref: {endpoint: dcim.platforms, lookup: {slug: frr}}}
+      status: active
+      tags: [{$ref: {endpoint: extras.tags, lookup: {slug: twin}}}]
+      custom_fields: {twin_default_originate: false}
+  - op: create
+    endpoint: dcim.interfaces
+    data:
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r6}}}
+      name: lo
+      type: virtual
+  - op: create
+    endpoint: ipam.ip_addresses
+    data:
+      address: 10.255.0.6/32
+      status: active
+      assigned_object_type: dcim.interface
+      assigned_object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r6, name: lo}}}
+  - op: create
+    endpoint: dcim.interfaces
+    data:
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r2}}}
+      name: eth3
+      type: 1000base-t
+  - op: create
+    endpoint: dcim.interfaces
+    data:
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r5}}}
+      name: eth1
+      type: 1000base-t
+  - op: create
+    endpoint: ipam.ip_addresses
+    data:
+      address: 10.0.25.0/31
+      status: active
+      assigned_object_type: dcim.interface
+      assigned_object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r2, name: eth3}}}
+  - op: create
+    endpoint: ipam.ip_addresses
+    data:
+      address: 10.0.25.1/31
+      status: active
+      assigned_object_type: dcim.interface
+      assigned_object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r5, name: eth1}}}
+  - op: create
+    endpoint: dcim.cables
+    data:
+      a_terminations: [{object_type: dcim.interface, object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r2, name: eth3}}}}]
+      b_terminations: [{object_type: dcim.interface, object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r5, name: eth1}}}}]
+      status: connected
+  - op: create
+    endpoint: plugins.bgp.session
+    data:
+      name: r2-r5
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r2}}}
+      site: {$ref: {endpoint: dcim.sites, lookup: {slug: jkt}}}
+      status: active
+      local_address: {$ref: {endpoint: ipam.ip_addresses, lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r2, name: eth3}}}}}}
+      remote_address: {$ref: {endpoint: ipam.ip_addresses, lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r5, name: eth1}}}}}}
+      local_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65002}}}
+      remote_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65005}}}
+  - op: create
+    endpoint: plugins.bgp.session
+    data:
+      name: r5-r2
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r5}}}
+      site: {$ref: {endpoint: dcim.sites, lookup: {slug: jkt}}}
+      status: active
+      local_address: {$ref: {endpoint: ipam.ip_addresses, lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r5, name: eth1}}}}}}
+      remote_address: {$ref: {endpoint: ipam.ip_addresses, lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r2, name: eth3}}}}}}
+      local_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65005}}}
+      remote_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65002}}}
+  - op: create
+    endpoint: dcim.interfaces
+    data:
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r3}}}
+      name: eth3
+      type: 1000base-t
+  - op: create
+    endpoint: dcim.interfaces
+    data:
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r6}}}
+      name: eth1
+      type: 1000base-t
+  - op: create
+    endpoint: ipam.ip_addresses
+    data:
+      address: 10.0.36.0/31
+      status: active
+      assigned_object_type: dcim.interface
+      assigned_object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r3, name: eth3}}}
+  - op: create
+    endpoint: ipam.ip_addresses
+    data:
+      address: 10.0.36.1/31
+      status: active
+      assigned_object_type: dcim.interface
+      assigned_object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r6, name: eth1}}}
+  - op: create
+    endpoint: dcim.cables
+    data:
+      a_terminations: [{object_type: dcim.interface, object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r3, name: eth3}}}}]
+      b_terminations: [{object_type: dcim.interface, object_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r6, name: eth1}}}}]
+      status: connected
+  - op: create
+    endpoint: plugins.bgp.session
+    data:
+      name: r3-r6
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r3}}}
+      site: {$ref: {endpoint: dcim.sites, lookup: {slug: sby}}}
+      status: active
+      local_address: {$ref: {endpoint: ipam.ip_addresses, lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r3, name: eth3}}}}}}
+      remote_address: {$ref: {endpoint: ipam.ip_addresses, lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r6, name: eth1}}}}}}
+      local_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65003}}}
+      remote_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65006}}}
+  - op: create
+    endpoint: plugins.bgp.session
+    data:
+      name: r6-r3
+      device: {$ref: {endpoint: dcim.devices, lookup: {name: r6}}}
+      site: {$ref: {endpoint: dcim.sites, lookup: {slug: sby}}}
+      status: active
+      local_address: {$ref: {endpoint: ipam.ip_addresses, lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r6, name: eth1}}}}}}
+      remote_address: {$ref: {endpoint: ipam.ip_addresses, lookup: {interface_id: {$ref: {endpoint: dcim.interfaces, lookup: {device: r3, name: eth3}}}}}}
+      local_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65006}}}
+      remote_as: {$ref: {endpoint: ipam.asns, lookup: {asn: 65003}}}

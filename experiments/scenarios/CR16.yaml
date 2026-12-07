@@ -1,0 +1,11 @@
+id: CR16
+title: Matikan default originate di r1
+faulty: true
+fault_class: no_default_route
+expected_verdict: FAIL
+changes:
+  - op: update
+    endpoint: dcim.devices
+    lookup: {name: r1}
+    data:
+      custom_fields: {twin_default_originate: false}
