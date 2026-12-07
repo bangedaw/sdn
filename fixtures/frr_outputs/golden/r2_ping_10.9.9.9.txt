@@ -1,0 +1,4 @@
+PING 10.9.9.9 (10.9.9.9) from 10.255.0.2: 56 data bytes
+
+--- 10.9.9.9 ping statistics ---
+3 packets transmitted, 0 packets received, 100% packet loss
