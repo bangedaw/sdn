@@ -75,7 +75,7 @@ docker exec <rN> vtysh -c "show bgp summary"
 |---|---|---|
 | `bgp_established` | `show bgp summary` | semua sesi di NetBox Established |
 | `expected_prefixes` | `docker exec <rN> vtysh -c "show ip route bgp"` | ada `B>` ke loopback semua router lain |
-| `default_route` | `docker exec <rN> vtysh -c "show ip route 0.0.0.0/0"` | setiap router selain originator punya entri `bgp`, dan ada originator. Entri `kernel` lewat eth0 adalah jaringan manajemen: tidak dihitung, tetapi juga tidak apa-apa bila ia yang terpilih |
+| `default_route` | `docker exec <rN> vtysh -c "show ip route 0.0.0.0/0"` | ada originator, dan di setiap router selain originator default yang terpilih (`best`) berasal dari `bgp`. Jika yang terpilih `kernel` atau protokol lain, FAIL |
 | `reachability` | `docker exec <rN> ping -c 3 -I <loopback sendiri> <loopback lain>` | 0% loss ke semua router di site lain |
 
 **6. `report`.** Tambahkan journal entry di objek yang berubah: PASS atau FAIL, dan check yang gagal.
