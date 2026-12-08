@@ -4,10 +4,11 @@ Fondasi tugas besar SDN Topic 23: perubahan NetBox akan diuji pada twin
 FRR sebelum hasil validasi ditulis kembali. Saat ini tersedia model Pydantic,
 Protocol, Settings, hierarki error, fixture sintetis ring empat router, dan unit test.
 Persiapan P1 mencakup konfigurasi lab manual empat router, smoke lab dua router,
-preflight Linux dan pengumpulan bukti. **P1 belum dinyatakan lulus di lab nyata**.
+preflight Linux dan pengumpulan bukti. P1 terbukti di Containerlab 0.79.0 pada I1;
+lihat [Integrasi I1](#integrasi-i1).
 P3 menyediakan `ContainerlabManager` untuk deploy, inspect, destroy, dan cleanup
 eksplisit, beserta unit test dan test lifecycle Linux yang harus diaktifkan.
-Pembuktian P3 terhadap daemon/lab nyata masih menunggu lingkungan Linux.
+Lifecycle P3 lulus terhadap Containerlab 0.79.0 pada I1.
 E5 menyediakan webhook ingress FastAPI dan `JobQueue` satu worker; lihat bagian
 [Webhook ingress (E5)](#webhook-ingress-e5). E1/E2 menyediakan stack NetBox,
 bootstrap, seed/reset golden topology, dan rekaman API nyata; lihat
@@ -114,7 +115,7 @@ terverifikasi; `FRR_IMAGE` sengaja kosong sampai P1.
 | `src/twinci/baselines/`, `experiments/baselines/ansible/` | ponso: target persisten, Ansible, runner P5 |
 | `src/twinci/validation/`, `src/twinci/metrics/` | manu: probe, check, convergence, metrik |
 | `fixtures/` | Golden IR dan ekspektasi; dapat dipakai tanpa NetBox |
-| `fixtures/golden_lab/`, `fixtures/smoke_lab/` | Kandidat konfigurasi manual P1/T0.4; bukti runtime masih diperlukan |
+| `fixtures/golden_lab/`, `fixtures/smoke_lab/` | Konfigurasi manual P1/T0.4; terbukti di Containerlab 0.79.0 pada I1 |
 | `scripts/check-lab-env.sh`, `scripts/collect-lab-evidence.sh` | Preflight dan bukti manual P1; tidak menjalankan installer/deploy/destroy |
 | `tests/unit/` | Test kontrak tanpa layanan |
 | `tests/twin/` | Test lifecycle P3 ponso dan tempat test validasi manu; di luar default pytest/CI |
@@ -155,16 +156,15 @@ mengklaim pipeline siap saat komponen wajib belum tersedia.
 
 - **Bersama:** review perubahan kontrak schema 1.2 (`config_apply`, baseline tanpa verdict) dan lockfile; jalankan
   `uv sync --locked --group dev` pada checkout setiap anggota, lalu pemeriksaan CI.
-- **edo:** E1 sampai E6 sudah tersedia. Berikutnya koordinasi I1.
-- **ponso:** jalankan panduan P1 untuk membuktikan golden lab manual, delapan peer
-  Established dan cleanup; uji lifecycle P3 dan startup hasil renderer P2 sesuai
-  panduan tests/twin. Target golden P2 masih menunggu bukti runtime P1;
-  P4 sudah diuji dengan fake, queue asli dan renderer asli tanpa lab. Lanjutkan
-  pembuktian Linux/integrasi I1 dan test reload P5; hubungkan runner baseline
-  dengan sampler/writer M4 setelah tersedia melalui factory komposisi. Komponen
-  edo/ponso yang tersedia sudah dirangkai; M1-M4 tetap dependency implementasi
-  untuk runtime lengkap. Jangan membuat CSV atau verdict palsu.
-- **manu:** M1 sampai M7 sudah tersedia. Berikutnya koordinasi X1 di mesin acuan.
+- **edo:** E1 sampai E6 sudah tersedia dan smoke test I1 lulus; lihat
+  [Integrasi I1](#integrasi-i1). Berikutnya membantu X1.
+- **ponso:** P1, startup renderer P2, lifecycle P3, dan P4 dengan komponen asli
+  terbukti di Containerlab 0.79.0 pada I1. Review perbaikan adapter inspect P3 dan
+  `exec` route default di template P2 (bagian 12.14). Tersisa test reload P5 di
+  Linux. Jangan membuat CSV atau verdict palsu.
+- **manu:** M1 sampai M7 sudah tersedia. Review check `default_route` yang
+  diperketat dan rekaman FRR baru (bagian 12.14). Berikutnya koordinasi X1 di
+  mesin acuan.
 
 Masih perlu keputusan tim: pilihan WSL, mesin acuan, deadline resmi,
 `ENFORCE_GLOBAL_UNIQUE`, golden topology, pytest tanpa pyATS, interpretasi CR13,
@@ -563,8 +563,7 @@ uv run uvicorn twinci.runtime:create_runtime_app --factory --host 0.0.0.0 --port
 | M6 baseline manual | [runbook](experiments/baselines/manual_runbook.md) |
 | M7 analisis | `experiments/analysis.ipynb` |
 
-Keputusan yang menunggu persetujuan tim ada di bagian 12.14 dokumen desain, terutama
-perilaku check `default_route`.
+Perilaku check `default_route` dijelaskan di bagian 12.14 dokumen desain.
 
 Verifikasi 7 Desember 2026 (NetBox 4.6, FRR 10.7.1, Docker Desktop di Windows). Lab
 dinyalakan dengan pengganti Containerlab yang tidak masuk repo, jadi **P3 dan Containerlab
@@ -577,3 +576,40 @@ belum terbukti**, dan waktunya bukan data eksperimen:
 | 20 skenario lewat webhook, masing-masing sekali | 15 valid PASS; CR07, CR10, CR16, CR18 FAIL; CR13 ERROR |
 | Repetisi kedua CR01, CR05, CR08 | Hasil sama, reset bekerja |
 | Notebook | Berjalan sampai akhir dengan CSV dari run di atas |
+
+Hasil di Containerlab sungguhan ada di [Integrasi I1](#integrasi-i1).
+
+## Integrasi I1
+
+Dijalankan 8 Desember 2026 di host Arch Linux native milik edo: Docker 29.10.1,
+Containerlab 0.79.0 (paket Arch resmi dari rilis upstream, checksum cocok, mode
+non-root lewat grup `clab_admins`), FRR 10.7.1
+(`quay.io/frrouting/frr@sha256:e995beaa…`), NetBox 4.6.10 + netbox-bgp 0.19.0.
+
+```bash
+uv run uvicorn twinci.runtime:create_runtime_app --factory --host 0.0.0.0 --port 8001
+```
+
+| Tahap | Hasil |
+|---|---|
+| Preflight `scripts/check-lab-env.sh` (lewat `uv run` agar `python3` = 3.12) | Lulus |
+| Smoke dua router (T0.4) | 2 peer Established, ping loopback 0% loss, destroy tanpa sisa container |
+| Golden lab P1 | 8 sesi Established, route BGP ke semua loopback, 12 ping 0% loss, link host sebelum dan sesudah destroy identik |
+| Route default BGP P1 | Awalnya tidak `selected` karena default `eth0`; setelah `exec` bagian 12.14, `selected` di r2, r3, r4 |
+| `tests/twin/test_validation_live.py` (M2/M3) | 5/5 lulus |
+| `tests/twin/test_lab_manager.py` (P3) | Lulus setelah adapter inspect diperbaiki |
+| `tests/twin/test_renderer.py` (P2) | Lulus setelah adapter inspect diperbaiki |
+| Smoke I1: `operator` mengubah satu IP | Webhook diterima, lab `twin-<run_id>` 4 node menyala, konvergen 2,8 detik, 34 check PASS, keempat device `verified` di NetBox, reporting `succeeded`, cleanup `succeeded`, tidak ada container tersisa |
+| `experiments/runner.py CR01 CR07 CR16 --repetitions 1` | CR01 PASS, CR07 FAIL (sesi tidak Established, menunggu timeout 90 detik), CR16 FAIL; NetBox kembali ke golden |
+
+Waktu stage smoke I1 (detik): queue_wait 3,0; api_fetch 0,7; render 0,01;
+lab_deploy 1,4; bgp_convergence 5,0; test_exec 4,9; report 1,5; teardown 0,8.
+Time to validation 16,6 detik. Angka ini bukti fungsi, bukan data X1.
+
+Temuan dan perbaikannya:
+
+| Temuan | Perbaikan |
+|---|---|
+| `containerlab inspect --name <lab>` keluar 1 bila lab belum ada, sehingga deploy pertama P3 selalu gagal | Adapter memakai `inspect --all` lalu memfilter nama lab |
+| Default kernel lewat `eth0` mengalahkan default BGP (distance 0), sehingga twin tidak membuktikan default route | `exec: ip route del default` di template P2 dan golden lab; check `default_route` mewajibkan BGP `selected` (bagian 12.14) |
+| Subnet manajemen Containerlab `172.20.20.0/24` bentrok dengan network Docker lain di host (`172.20.0.0/16`) | Hentikan proyek pemilik network itu selama uji lab; lihat panduan golden lab |

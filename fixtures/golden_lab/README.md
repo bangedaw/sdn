@@ -166,6 +166,12 @@ Review bukti yang terkumpul:
 - Seluruh 12 ping memakai sumber loopback dan loss 0%.
 - Log/running-config tidak menunjukkan perintah konfigurasi ditolak.
 
+Setiap node menjalankan `ip route del default` lewat `exec` saat deploy, sehingga
+default manajemen `eth0` tidak menutupi default BGP (bagian 12.14 desain). Jika
+deploy gagal dengan pesan subnet `172.20.20.0/24` overlap network Docker lain,
+hentikan proyek pemilik network tersebut selama uji lab; jangan mengubah
+`mgmt` di topologi hanya untuk satu host.
+
 Gunakan nama/ID aktual dari inspect/collector untuk diagnosis manual:
 `docker exec <ID-aktual> vtysh -c 'show bgp summary'`.
 Jika peer Established tetapi prefix kosong, periksa policy eBGP dan konfigurasi

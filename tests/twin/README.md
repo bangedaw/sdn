@@ -27,9 +27,11 @@ dan tidak memakai nama tetap twin-golden milik lab manual.
 
 Bandingkan daftar interface host sebelum/sesudah dan periksa Docker network
 untuk memastikan tidak ada veth/network sisa. Simpan versi Docker/Containerlab,
-digest image, hasil pytest dan bukti cleanup yang nyata pada PR. Test belum
-dibuktikan terhadap Containerlab 0.79.0; jika format inspect berbeda, perbarui
-adapter dan unit test berdasarkan output nyata tanpa mengarang rekaman fixture.
+digest image, hasil pytest dan bukti cleanup yang nyata pada PR. Test lulus
+terhadap Containerlab 0.79.0 pada I1 (8 Desember 2026) setelah adapter memakai
+`inspect --all`, karena `inspect --name` keluar 1 untuk lab yang belum ada. Jika
+versi lain berbeda, perbarui adapter dan unit test berdasarkan output nyata tanpa
+mengarang rekaman fixture.
 
 ## Startup hasil renderer P2 (ponso)
 
@@ -45,8 +47,8 @@ manager P3, memeriksa hostname/ASN/network loopback pada running-config FRR,
 dan mencoba cleanup dalam finally termasuk jika handle belum tersedia.
 Tanpa flag eksplisit atau di Windows, test skipped. Ini bukan bukti semua sesi
 Established, semua route diterima, atau seluruh ping lulus; pemeriksaan tersebut
-tetap mengikuti P1 dan implementasi validator manu. Belum ada hasil runtime
-yang diklaim pada sesi pengembangan Windows ini.
+tetap mengikuti P1 dan implementasi validator manu. Test lulus terhadap
+Containerlab 0.79.0 pada I1 (8 Desember 2026).
 
 ## Validasi M2/M3 (manu)
 
