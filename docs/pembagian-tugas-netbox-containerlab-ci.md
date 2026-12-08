@@ -1986,3 +1986,40 @@ Sisa implementasi integrasi penuh: pasok M1-M4 asli pada factory oleh pemiliknya
 saat I1. Tidak ada implementasi baru M1-M4 di pekerjaan ponso ini. Keputusan
 baseline struktural bagian 12.12 tetap terbuka; komposisi tidak mengklaim semua
 skenario node/link didukung. Pengujian runtime dan dataset tetap terpisah.
+
+### 12.14 Route default di twin
+
+Container Containerlab mendapat default kernel lewat `eth0` manajemen. Kernel
+route memiliki distance 0, sehingga zebra tidak pernah memilih default dari BGP
+walaupun `twin_default_originate` bekerja. Akibatnya trafik default di twin
+keluar lewat jaringan manajemen, dan twin tidak membuktikan perilaku jaringan
+produksi. Kriteria P1 juga mewajibkan route BGP `0.0.0.0/0` yang `selected`.
+
+Keputusan I1:
+
+- Template P2 dan golden lab P1 menjalankan `ip route del default` lewat `exec`
+  Containerlab pada setiap node. `docker exec` (probe M1) dan akses manajemen
+  on-link tidak memerlukan default route.
+- Check `default_route` (M2) mewajibkan default BGP yang `selected` pada setiap
+  target. Default BGP yang kalah dari protokol lain, termasuk kernel, adalah FAIL.
+- Rekaman `fixtures/frr_outputs/` direkam ulang dari golden lab Containerlab
+  dengan perubahan ini.
+
+Verifikasi Containerlab 0.79.0: r2, r3, r4 memasang default `proto bgp` di
+kernel; validasi live 5/5; smoke I1 34 check PASS; CR16 tetap FAIL.
+
+### 12.15 Hasil integrasi I1
+
+Smoke test sesuai dokumen sumber lulus di host Linux native (8 Desember 2026):
+`operator` mengubah satu IP, webhook E6 masuk ke ingress E5, orchestrator P4
+menjalankan fetch E3, render P2, deploy P3, konvergensi M3, empat check M2,
+write-back E4, lalu teardown P3 tanpa sisa. Runner M5 memberi CR01 PASS, CR07
+FAIL dan CR16 FAIL. Rincian, waktu stage, dan temuan ada di bagian Integrasi I1
+README.
+
+Perbaikan dari I1: adapter inspect P3 (`inspect --all` sebagai pengganti
+`inspect --name` yang keluar 1 untuk lab yang belum ada) dan keputusan 12.14.
+Bentrok subnet manajemen `172.20.20.0/24` dengan network Docker lain adalah
+masalah host, bukan kode, dan diselesaikan dengan menghentikan proyek lain
+selama uji. Sisa untuk X1: mesin acuan, 20 skenario × 5 repetisi, dan baseline.
+
