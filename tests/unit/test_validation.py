@@ -47,10 +47,7 @@ class FakeProbe:
                 for other in topo.nodes
                 if other is not node
             ]
-            + [
-                RouteEntry(prefix=DEFAULT, protocol="kernel", selected=True),
-                RouteEntry(prefix=DEFAULT, protocol="bgp", selected=False),
-            ]
+            + [RouteEntry(prefix=DEFAULT, protocol="bgp", selected=True)]
             for node in topo.nodes
         }
         self.lost = set()
@@ -103,11 +100,13 @@ def test_wrong_asn_summary_is_not_established():
     assert peers[IPv4Address("10.0.14.1")].state == "Established"
 
 
-def test_golden_routes_show_bgp_default_hidden_by_management():
+def test_golden_routes_select_the_bgp_default():
     routes = parse_routes(recorded("golden/r2_ip_route.json"))
     defaults = {(r.protocol, r.selected) for r in routes if r.prefix == DEFAULT}
-    assert defaults == {("kernel", True), ("bgp", False)}
-    loopbacks = {str(r.prefix) for r in routes if r.protocol == "bgp" and r.selected}
+    assert defaults == {("bgp", True)}
+    loopbacks = {
+        str(r.prefix) for r in routes if r.protocol == "bgp" and r.selected and r.prefix != DEFAULT
+    }
     assert loopbacks == {"10.255.0.1/32", "10.255.0.3/32", "10.255.0.4/32"}
 
 
@@ -279,13 +278,18 @@ def test_default_route_selected_by_bgp_passes(topology, probe, expectations):
 
 def test_management_default_alone_fails(topology, probe, expectations):
     probe.drop("r3", "0.0.0.0/0")
+    probe.tables["r3"].append(RouteEntry(prefix=DEFAULT, protocol="kernel", selected=True))
     results = DefaultRouteCheck().run(topology, probe, expectations)
     assert failures(results) == [("r3", "0.0.0.0/0")]
 
 
-def test_bgp_default_behind_another_protocol_fails(topology, probe, expectations):
-    probe.drop("r3", "0.0.0.0/0", "kernel")
-    probe.tables["r3"].append(RouteEntry(prefix=DEFAULT, protocol="static", selected=True))
+@pytest.mark.parametrize("winner", ["kernel", "static"])
+def test_bgp_default_behind_another_protocol_fails(topology, probe, expectations, winner):
+    probe.drop("r3", "0.0.0.0/0")
+    probe.tables["r3"] += [
+        RouteEntry(prefix=DEFAULT, protocol=winner, selected=True),
+        RouteEntry(prefix=DEFAULT, protocol="bgp", selected=False),
+    ]
     results = DefaultRouteCheck().run(topology, probe, expectations)
     assert failures(results) == [("r3", "0.0.0.0/0")]
 
