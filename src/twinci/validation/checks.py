@@ -92,13 +92,7 @@ class ExpectedPrefixesCheck:
 
 
 class DefaultRouteCheck:
-    """The need comes from expectations, never from the candidate (CR16 must FAIL).
-
-    Containers also own a kernel default through the management eth0. It has
-    distance 0, so zebra never selects the BGP default next to it, even on a
-    healthy twin. A BGP default hidden only by that kernel route therefore
-    passes; a kernel default alone does not.
-    """
+    """The need comes from expectations, never from the candidate (CR16 must FAIL)."""
 
     check_id = "default_route"
 
@@ -125,8 +119,6 @@ class DefaultRouteCheck:
         if any(route.selected for route in bgp):
             return None, "selected BGP route"
         selected = sorted({route.protocol for route in defaults if route.selected})
-        if selected == ["kernel"]:
-            return None, "BGP route present behind the management kernel default"
         return f"BGP default not selected; selected: {', '.join(selected) or 'none'}", ""
 
 
