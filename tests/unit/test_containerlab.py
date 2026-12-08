@@ -336,3 +336,27 @@ def test_stale_cleanup_rejects_overbroad_or_pattern_prefix(prefix):
 def test_invalid_timeout_rejected(timeout):
     with pytest.raises(ValueError):
         ContainerlabManager(timeout_s=timeout)
+
+
+def test_inspect_lists_all_labs_and_ignores_other_labs(bundle):
+    other = {
+        "twin-golden": [
+            dict(
+                lab_name="twin-golden",
+                absLabPath="/elsewhere/topology.clab.yml",
+                name="clab-twin-golden-r1",
+                container_id="ab" * 6,
+                state="running",
+            )
+        ]
+    }
+    cli = ScriptedCLI(
+        json.dumps(other),
+        "deployed",
+        json.dumps({**other, **summary(bundle)}),
+        json.dumps(docker_details(bundle)),
+    )
+    result = ContainerlabManager(runner=cli).deploy(bundle)
+    assert result.containers == {"r1": "observed-container-1", "r2": "observed-container-2"}
+    inspects = [argv for argv, _ in cli.calls if argv[0] == "containerlab" and "inspect" in argv]
+    assert inspects and all(argv[-3:] == ["--all", "--format", "json"] for argv in inspects)
