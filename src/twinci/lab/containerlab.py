@@ -198,8 +198,9 @@ class ContainerlabManager:
             raise LabError(f"{source} returned invalid JSON") from exc
 
     def _inspect(self, name: str | None = None) -> list[_Container]:
-        scope = ["--name", name] if name is not None else ["--all"]
-        data = self._json(self._clab("inspect", *scope, "--format", "json"), "Containerlab inspect")
+        data = self._json(
+            self._clab("inspect", "--all", "--format", "json"), "Containerlab inspect"
+        )
         if not isinstance(data, dict):
             raise LabError("Containerlab inspect must return a JSON object grouped by lab")
         result: list[_Container] = []
@@ -208,7 +209,7 @@ class ContainerlabManager:
             if not isinstance(lab, str) or not lab or not isinstance(rows, list):
                 raise LabError("invalid inspect lab group")
             if name is not None and lab != name:
-                raise LabError("inspect returned a different lab")
+                continue
             for row in rows:
                 if not isinstance(row, dict) or row.get("lab_name") != lab:
                     raise LabError("inspect row has inconsistent lab_name")
